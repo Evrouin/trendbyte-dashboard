@@ -10,7 +10,7 @@ export async function fetchWithHmac<T>(url: string, options: FetchOptions = {}):
   const { signature, timestamp } = await signRequest(method, pathname, secret)
 
   const { method: _m, ...rest } = options
-  return $fetch<T>(url, {
+  return $fetch(url, {
     ...rest,
     method: method as 'GET',
     headers: {
@@ -18,5 +18,5 @@ export async function fetchWithHmac<T>(url: string, options: FetchOptions = {}):
       'X-Signature': signature,
       'X-Timestamp': timestamp,
     },
-  })
+  }) as Promise<T>
 }

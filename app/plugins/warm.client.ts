@@ -9,5 +9,7 @@ export default defineNuxtPlugin(() => {
   const ping = () =>
     apiRequest(`${config.public.apiUrl}/api/stats`, { retries: 0, ...hooks }).catch(() => {})
 
-  useNuxtApp().hook('app:mounted', ping)
+  useNuxtApp().hook('app:mounted', () => {
+    void ping()
+  })
 })
