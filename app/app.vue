@@ -5,5 +5,6 @@
       <NuxtPage />
     </NuxtLayout>
     <Toast />
+    <ColdStartNotice />
   </div>
 </template>
