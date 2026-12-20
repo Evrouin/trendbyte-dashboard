@@ -10,6 +10,10 @@ if (import.meta.client) {
   watch(
     () => props.value,
     (target) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        displayed.value = target
+        return
+      }
       const start = displayed.value
       const diff = target - start
       const duration = props.duration || 800

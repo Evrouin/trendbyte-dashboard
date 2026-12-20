@@ -121,3 +121,40 @@ canvas {
 .page-leave-to {
   opacity: 0;
 }
+
+/* Loading */
+.progress-bar {
+  background: var(--color-surface-hover);
+}
+.progress-bar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--color-accent);
+  border-radius: inherit;
+  animation: progress-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+  .progress-bar::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -1,5 +1,5 @@
 <template>
-  <div class="animate-pulse rounded-lg bg-white/5" :class="[h, w]" />
+  <div class="bg-surface-hover animate-pulse rounded-lg" :class="[h, w]" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
