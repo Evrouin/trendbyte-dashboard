@@ -1,5 +1,5 @@
 <template>
-  <Bar :data="chartData" :options="chartOptions" />
+  <Bar :data="chartData" :options="chartOptions" role="img" :aria-label="ariaLabel" />
 </template>
 
 <script setup lang="ts">
@@ -13,6 +13,15 @@ const props = defineProps<{
   values: number[]
   title?: string
 }>()
+
+const ariaLabel = computed(
+  () =>
+    `${props.title ?? 'Bar chart'}: ` +
+    props.labels
+      .slice(0, 10)
+      .map((l, i) => `${l} ${props.values[i]}`)
+      .join(', '),
+)
 
 const chartData = computed(() => ({
   labels: props.labels,

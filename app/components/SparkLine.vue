@@ -1,5 +1,11 @@
 <template>
-  <svg :width="width" :height="height" class="inline-block align-middle">
+  <svg
+    :width="width"
+    :height="height"
+    class="inline-block align-middle"
+    role="img"
+    aria-label="Score trend sparkline"
+  >
     <polyline :points="points" fill="none" :stroke="color" stroke-width="1.5" />
   </svg>
 </template>

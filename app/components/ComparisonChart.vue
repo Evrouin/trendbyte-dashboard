@@ -1,5 +1,5 @@
 <template>
-  <Line :data="chartData" :options="chartOptions" />
+  <Line :data="chartData" :options="chartOptions" role="img" :aria-label="ariaLabel" />
 </template>
 
 <script setup lang="ts">
@@ -22,6 +22,10 @@ const COLORS = ['#58a6ff', '#f78166', '#7ee787', '#d2a8ff', '#ffa657']
 const props = defineProps<{
   datasets: { name: string; labels: string[]; values: number[] }[]
 }>()
+
+const ariaLabel = computed(
+  () => `Score comparison of ${props.datasets.map((d) => d.name).join(', ')}`,
+)
 
 const chartData = computed(() => ({
   labels: props.datasets[0]?.labels || [],

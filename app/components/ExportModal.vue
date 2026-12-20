@@ -3,16 +3,30 @@
     <div
       v-if="modelValue"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      @click.self="emit('update:modelValue', false)"
+      @click.self="close"
     >
-      <div class="border-border bg-bg w-full max-w-lg rounded-xl border p-8 shadow-2xl">
+      <div
+        ref="dialogRef"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-title"
+        tabindex="-1"
+        class="border-border bg-bg w-full max-w-lg rounded-xl border p-8 shadow-2xl outline-none"
+      >
         <div class="mb-6 flex items-center justify-between">
-          <h2 class="text-xl font-extrabold">Export Trends</h2>
+          <h2 id="export-title" class="text-xl font-extrabold">Export Trends</h2>
           <button
             class="text-text-muted hover:text-text transition"
-            @click="emit('update:modelValue', false)"
+            aria-label="Close export dialog"
+            @click="close"
           >
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -23,14 +37,18 @@
           </button>
         </div>
 
-        <div class="mb-5">
-          <label class="text-text-secondary mb-2 block text-sm font-medium">Date Range</label>
+        <div class="mb-5" role="group" aria-labelledby="export-range">
+          <p id="export-range" class="text-text-secondary mb-2 block text-sm font-medium">
+            Date Range
+          </p>
           <DateRangePicker v-model="dateRange" />
         </div>
 
         <div class="mb-5">
-          <label class="text-text-secondary mb-2 block text-sm font-medium">Data Type</label>
-          <div class="flex gap-2">
+          <p id="export-type" class="text-text-secondary mb-2 block text-sm font-medium">
+            Data Type
+          </p>
+          <div class="flex gap-2" role="group" aria-labelledby="export-type">
             <button
               v-for="t in dataTypes"
               :key="t"
@@ -40,6 +58,7 @@
                   ? 'border-accent bg-accent/20 text-accent'
                   : 'border-border text-text-secondary hover:border-accent hover:text-accent'
               "
+              :aria-pressed="dataType === t"
               @click="dataType = t"
             >
               {{ t }}
@@ -48,8 +67,10 @@
         </div>
 
         <div class="mb-8">
-          <label class="text-text-secondary mb-2 block text-sm font-medium">Format</label>
-          <div class="flex gap-2">
+          <p id="export-format" class="text-text-secondary mb-2 block text-sm font-medium">
+            Format
+          </p>
+          <div class="flex gap-2" role="group" aria-labelledby="export-format">
             <button
               v-for="f in formats"
               :key="f"
@@ -59,6 +80,7 @@
                   ? 'border-accent bg-accent/20 text-accent'
                   : 'border-border text-text-secondary hover:border-accent hover:text-accent'
               "
+              :aria-pressed="format === f"
               @click="format = f"
             >
               {{ f }}
@@ -66,11 +88,21 @@
           </div>
         </div>
 
+        <p v-if="errorMessage" class="text-warning mb-3 text-sm" role="alert">
+          {{ errorMessage }}
+        </p>
+
         <button
-          class="bg-accent w-full rounded-lg px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
+          class="bg-accent flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="downloading"
           @click="download"
         >
-          Download {{ dataType }} as {{ format }}
+          <span
+            v-if="downloading"
+            class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+            aria-hidden="true"
+          />
+          {{ downloading ? 'Preparing...' : `Download ${dataType} as ${format}` }}
         </button>
       </div>
     </div>
@@ -99,7 +131,31 @@ const endpointMap: Record<string, string> = {
   Predictions: '/api/predictions',
 }
 
+const dialogRef = ref<HTMLElement | null>(null)
+const open = computed(() => props.modelValue)
+const downloading = ref(false)
+const errorMessage = ref('')
+
+const close = () => emit('update:modelValue', false)
+useFocusTrap(dialogRef, open, close)
+
+watch(open, (isOpen) => {
+  if (isOpen) errorMessage.value = ''
+})
+
 const download = async () => {
+  errorMessage.value = ''
+  downloading.value = true
+  try {
+    await runDownload()
+  } catch (err) {
+    errorMessage.value = normalizeApiError(err).message
+  } finally {
+    downloading.value = false
+  }
+}
+
+const runDownload = async () => {
   const params: Record<string, string> = {}
   if (dateRange.value.from) params.from_date = dateRange.value.from
   if (dateRange.value.to) params.to_date = dateRange.value.to
@@ -118,7 +174,10 @@ const download = async () => {
     mime = 'application/json'
   } else {
     const items = (data.trends || data.news || data.predictions || []) as Record<string, unknown>[]
-    if (!items.length) return
+    if (!items.length) {
+      errorMessage.value = 'No data to export for this date range.'
+      return
+    }
     const keys = Object.keys(items[0]!)
     const rows = items.map((item) => keys.map((k) => JSON.stringify(item[k] ?? '')).join(','))
     content = [keys.join(','), ...rows].join('\n')
@@ -132,6 +191,6 @@ const download = async () => {
   a.download = `trendbyte-${dataType.value.toLowerCase()}.${ext}`
   a.click()
   URL.revokeObjectURL(url)
-  emit('update:modelValue', false)
+  close()
 }
 </script>

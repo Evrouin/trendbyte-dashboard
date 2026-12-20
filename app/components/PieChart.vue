@@ -1,5 +1,5 @@
 <template>
-  <Doughnut :data="chartData" :options="chartOptions" />
+  <Doughnut :data="chartData" :options="chartOptions" role="img" :aria-label="ariaLabel" />
 </template>
 
 <script setup lang="ts">
@@ -14,6 +14,15 @@ const props = defineProps<{
   labels: string[]
   values: number[]
 }>()
+
+const ariaLabel = computed(
+  () =>
+    'Breakdown: ' +
+    props.labels
+      .slice(0, 10)
+      .map((l, i) => `${l} ${props.values[i]}`)
+      .join(', '),
+)
 
 const chartData = computed(() => ({
   labels: props.labels,

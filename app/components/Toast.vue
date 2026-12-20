@@ -2,7 +2,10 @@
   <Transition name="toast">
     <div
       v-if="message"
-      class="border-accent/30 bg-bg-secondary text-text fixed right-6 bottom-6 z-50 rounded-lg border px-4 py-2.5 text-sm shadow-lg"
+      :role="variant === 'error' ? 'alert' : 'status'"
+      :aria-live="variant === 'error' ? 'assertive' : 'polite'"
+      class="bg-bg-secondary text-text fixed right-6 bottom-6 z-50 rounded-lg border px-4 py-2.5 text-sm shadow-lg"
+      :class="variant === 'error' ? 'border-red/50' : 'border-accent/30'"
     >
       {{ message }}
     </div>
@@ -10,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-const { message } = useToast()
+const { message, variant } = useToast()
 </script>
 
 <style scoped>
