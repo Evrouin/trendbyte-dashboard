@@ -13,7 +13,7 @@ describe('ColdStartNotice', () => {
     expect(w.find('[role=status]').exists()).toBe(false)
     count.value = 1
     await w.vm.$nextTick()
-    expect(w.find('[role=status]').text()).toContain('waking up')
+    expect(w.find('[role=status]').text()).toContain('Booting up')
     count.value = 0
     await w.vm.$nextTick()
     expect(w.find('[role=status]').exists()).toBe(false)

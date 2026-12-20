@@ -23,7 +23,7 @@ export interface ErrorInput {
 }
 
 const COLD_START_HELP =
-  'The API runs on a free tier and sleeps when idle. The first request can take up to 30 seconds.'
+  'The TrendByte data feed sleeps when idle, so the first request can take up to 30 seconds.'
 
 const NETWORK_PATTERN = /failed to fetch|fetch failed|network|load failed|econnrefused|enotfound/i
 

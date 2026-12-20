@@ -25,8 +25,9 @@ const MESSAGES: Record<ApiErrorKind, string> = {
   forbidden: 'You do not have access to this resource.',
   client: 'The request could not be completed.',
   server: 'The API ran into a problem. Please try again.',
-  network: 'Could not reach the API. It may be waking up, which can take up to 30 seconds.',
-  timeout: 'The API took too long to respond. It may be waking up, please try again.',
+  network:
+    'Could not reach the TrendByte data feed. It may still be booting, which can take up to 30 seconds.',
+  timeout: 'The data feed is taking longer than usual to respond. Give it a moment and try again.',
   unknown: 'Something went wrong.',
 }
 

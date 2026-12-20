@@ -10,7 +10,7 @@
         class="border-accent h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-t-transparent"
         aria-hidden="true"
       />
-      <span>The API is waking up, this can take up to ~30s.</span>
+      <span>Booting up the TrendByte data feed. First load can take up to 30s.</span>
     </div>
   </Transition>
 </template>
