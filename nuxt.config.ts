@@ -21,6 +21,14 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
+      // Apply the saved theme before first paint to avoid a flash of the dark theme.
+      script: [
+        {
+          innerHTML:
+            "try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}",
+        },
+      ],
       title: 'TrendByte — Tech Trend Intelligence',
       meta: [
         {

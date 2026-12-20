@@ -9,7 +9,12 @@
           to="/"
           class="text-accent flex items-center gap-1.5 text-xl font-bold tracking-widest uppercase"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 32 32">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+          >
             <rect width="32" height="32" rx="6" fill="var(--color-bg-secondary)" />
             <rect
               x="4"
@@ -17,30 +22,37 @@
               width="24"
               height="24"
               rx="4"
-              fill="rgba(56,139,253,0.06)"
-              stroke="rgba(88,166,255,0.3)"
+              fill="var(--color-surface)"
+              stroke="var(--color-border)"
               stroke-width="1"
             />
             <path
               d="M8 22 L12 14 L16 18 L20 10 L24 12"
-              stroke="#58a6ff"
+              stroke="var(--color-accent)"
               stroke-width="2.5"
               stroke-linecap="round"
               stroke-linejoin="round"
               fill="none"
             />
-            <circle cx="24" cy="12" r="2" fill="#3fb950" />
+            <circle cx="24" cy="12" r="2" fill="var(--color-success)" />
           </svg>
           TrendByte
         </NuxtLink>
 
-        <button class="text-text-secondary md:hidden" @click="menuOpen = !menuOpen">
+        <button
+          class="text-text-secondary md:hidden"
+          :aria-label="menuOpen ? 'Close menu' : 'Open menu'"
+          :aria-expanded="menuOpen"
+          aria-controls="mobile-menu"
+          @click="menuOpen = !menuOpen"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             class="h-6 w-6"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
+            aria-hidden="true"
           >
             <path
               v-if="!menuOpen"
@@ -73,7 +85,7 @@
           >
             {{ link.label }}
           </NuxtLink>
-          <div class="relative">
+          <div ref="toolsRef" class="relative">
             <button
               class="flex items-center gap-1 transition"
               :class="
@@ -81,6 +93,9 @@
                   ? 'text-accent font-semibold'
                   : 'text-text-secondary hover:text-text'
               "
+              aria-haspopup="true"
+              :aria-expanded="toolsOpen"
+              aria-controls="tools-menu"
               @click="toolsOpen = !toolsOpen"
             >
               Tools
@@ -101,6 +116,7 @@
             </button>
             <div
               v-if="toolsOpen"
+              id="tools-menu"
               class="glass-card border-border absolute top-full right-0 z-40 mt-2 w-48 border shadow-lg"
             >
               <template v-for="item in toolsItems" :key="item.label">
@@ -129,7 +145,7 @@
           </div>
           <button
             class="text-text-secondary hover:text-accent transition"
-            title="Toggle theme"
+            :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
             @click="toggleTheme"
           >
             <svg
@@ -172,7 +188,7 @@
         </div>
       </div>
 
-      <div v-if="menuOpen" class="mt-4 flex flex-col gap-3 text-sm md:hidden">
+      <div v-if="menuOpen" id="mobile-menu" class="mt-4 flex flex-col gap-3 text-sm md:hidden">
         <NuxtLink
           v-for="link in navLinks"
           :key="link.to"
@@ -206,6 +222,12 @@
             {{ item.label }}
           </button>
         </template>
+        <button
+          class="text-text-secondary border-border-subtle mt-2 flex items-center gap-2 rounded border-t px-2 pt-3 pb-1 text-left transition"
+          @click="toggleTheme"
+        >
+          {{ isDark ? 'Switch to light theme' : 'Switch to dark theme' }}
+        </button>
       </div>
     </nav>
 
@@ -222,12 +244,14 @@
           <a
             href="https://trendbyte.evrouin.com/docs"
             target="_blank"
+            rel="noopener noreferrer"
             class="hover:text-accent transition"
             >API Docs</a
           >
           <a
             href="https://github.com/Evrouin/trendbyte"
             target="_blank"
+            rel="noopener noreferrer"
             class="hover:text-accent transition"
             >GitHub</a
           >
@@ -246,19 +270,45 @@ const toolsOpen = ref(false)
 const showExportModal = ref(false)
 const navHidden = ref(false)
 let lastScrollY = 0
+const toolsRef = ref<HTMLElement | null>(null)
 const { isDark, toggle: toggleTheme, init: initTheme } = useTheme()
+
+const onScroll = () => {
+  const y = window.scrollY
+  navHidden.value = y > 60 && y > lastScrollY
+  lastScrollY = y
+}
+
+const onDocumentClick = (e: MouseEvent) => {
+  if (toolsOpen.value && !toolsRef.value?.contains(e.target as Node)) toolsOpen.value = false
+}
+
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return
+  toolsOpen.value = false
+  menuOpen.value = false
+}
+
 onMounted(() => {
   initTheme()
-  window.addEventListener(
-    'scroll',
-    () => {
-      const y = window.scrollY
-      navHidden.value = y > 60 && y > lastScrollY
-      lastScrollY = y
-    },
-    { passive: true },
-  )
+  window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onKeydown)
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onKeydown)
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    menuOpen.value = false
+    toolsOpen.value = false
+  },
+)
 
 const navLinks = [
   { to: '/', label: 'Overview' },
