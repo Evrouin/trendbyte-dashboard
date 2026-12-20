@@ -13,6 +13,7 @@
 
     <ErrorState
       v-else-if="error && empty"
+      :error="error"
       :message="error.message"
       :retry="error.retryable || retryAlways"
       @retry="$emit('retry')"

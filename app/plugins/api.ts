@@ -4,6 +4,7 @@ export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
   const apiUrl = config.public.apiUrl as string
   const secret = config.public.hmacSecret as string
+  let lastRateLimitToast = 0
 
   globalThis.$fetch = $fetch.create({
     async onRequest({ request, options }) {
@@ -18,10 +19,16 @@ export default defineNuxtPlugin(() => {
       options.headers.set('X-Timestamp', timestamp)
     },
     onResponseError({ response }) {
-      const status = response.status
-      if (status === 429) console.warn('[API] Rate limited, please wait')
-      else if (status === 401) console.warn('[API] Unauthorized request')
-      else if (status >= 500) console.warn('[API] Server error, try again later')
+      // Pages show their own error state after retries, so only rate limiting is surfaced
+      // here (once per 10s), since the user can act on it.
+      if (
+        import.meta.client &&
+        response.status === 429 &&
+        Date.now() - lastRateLimitToast > 10_000
+      ) {
+        lastRateLimitToast = Date.now()
+        useToast().error('Rate limited. Retrying shortly.')
+      }
     },
   })
 })
