@@ -15,18 +15,34 @@
       · {{ data.trend.mentions }} mentions
     </p>
   </div>
-  <p v-else class="text-text-muted text-xs">Loading...</p>
+
+  <div v-else-if="loading" class="animate-pulse text-sm" aria-hidden="true">
+    <div class="bg-surface-hover mb-2 h-4 w-32 rounded" />
+    <div class="bg-surface-hover h-4 w-44 rounded" />
+  </div>
+
+  <p v-else-if="error" class="text-xs" role="alert">
+    <span class="text-text-muted">
+      {{ error.kind === 'not-found' ? 'No data for this technology yet.' : 'Could not load data.' }}
+    </span>
+    <button
+      v-if="error.kind !== 'not-found'"
+      class="text-accent ml-2 hover:underline"
+      @click.prevent="retry"
+    >
+      Retry
+    </button>
+  </p>
 </template>
 
 <script setup lang="ts">
 import type { TrendDetail } from '~/types'
 
 const props = defineProps<{ name: string }>()
-const config = useRuntimeConfig()
-const baseUrl = config.public.apiUrl
 
-const { data } = useAsyncData(`watchlist-${props.name}`, () =>
-  fetchWithHmac<TrendDetail>(`${baseUrl}/api/trends/${props.name}`),
+const { data, loading, error, retry } = useApiRequest<TrendDetail>(
+  `watchlist-${props.name}`,
+  `/api/trends/${toSlug(props.name)}`,
 )
 
 const lifecycle = computed(() => {

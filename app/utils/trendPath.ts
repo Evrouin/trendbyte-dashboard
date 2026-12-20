@@ -1,12 +1,12 @@
-export const trendPath = (name: string): string => {
-  const slug = name
+export const toSlug = (name: string): string =>
+  name
     .replace(/\+\+/g, 'plusplus')
     .replace(/#/g, 'sharp')
     .replace(/\./g, '-')
     .replace(/\s+/g, '-')
     .toLowerCase()
-  return `/trends/${slug}`
-}
+
+export const trendPath = (name: string): string => `/trends/${toSlug(name)}`
 
 export const decodeTrendName = (slug: string): string => {
   return slug
