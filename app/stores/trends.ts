@@ -1,23 +1,41 @@
 import { defineStore } from 'pinia'
 import type { Trend, Stats, Prediction } from '~/types'
-import { fetchWithHmac } from '~/utils/fetchWithHmac'
+import { apiRequest } from '~/utils/apiRequest'
+import { normalizeApiError, type ApiError } from '~/utils/apiError'
+
+export interface NewsItem {
+  source: string
+  name: string
+  url: string
+  description: string
+  stars: number
+  collected_at: string
+}
 
 interface TrendsState {
+  /** Latest requested trends. Prefer `getTrends(days, limit)` when params matter. */
   trends: Trend[]
   stats: Stats | null
   predictions: Prediction[]
-  news: {
-    source: string
-    name: string
-    url: string
-    description: string
-    stars: number
-    collected_at: string
-  }[]
+  news: NewsItem[]
+  /** Cached results per request key, so different params never overwrite each other. */
+  cache: Record<string, unknown>
   lastFetched: Record<string, number>
+  loading: Record<string, boolean>
+  errors: Record<string, ApiError | null>
 }
 
 const CACHE_TTL = 5 * 60 * 1000
+
+const keys = {
+  trends: (days: number, limit: number) => `trends-${days}-${limit}`,
+  stats: () => 'stats',
+  predictions: (limit: number) => `predictions-${limit}`,
+  news: (params: Record<string, string | number>) => `news-${JSON.stringify(params)}`,
+}
+
+// Requests already in flight, so two components asking for the same key share one call.
+const inflight = new Map<string, Promise<void>>()
 
 export const useTrendsStore = defineStore('trends', {
   state: (): TrendsState => ({
@@ -25,58 +43,120 @@ export const useTrendsStore = defineStore('trends', {
     stats: null,
     predictions: [],
     news: [],
+    cache: {},
     lastFetched: {},
+    loading: {},
+    errors: {},
   }),
 
+  getters: {
+    getTrends:
+      (state) =>
+      (days = 30, limit = 30) =>
+        (state.cache[keys.trends(days, limit)] as Trend[] | undefined) ?? [],
+    getPredictions:
+      (state) =>
+      (limit = 10) =>
+        (state.cache[keys.predictions(limit)] as Prediction[] | undefined) ?? [],
+    getNews:
+      (state) =>
+      (params: Record<string, string | number> = { limit: 50 }) =>
+        (state.cache[keys.news(params)] as NewsItem[] | undefined) ?? [],
+  },
+
   actions: {
-    async fetchTrends(days = 30, limit = 30) {
-      const key = `trends-${days}-${limit}`
-      if (this.trends.length && !this.isStale(key)) return
+    /**
+     * Loads `path` into the cache under `key`, passing the response through `select`.
+     * Never throws: failures are recorded and exposed through `errorFor(key)`.
+     * Returns the cached value, which is served as-is while it is fresh.
+     */
+    async load<T, R>(
+      key: string,
+      path: string,
+      select: (raw: T) => R,
+      params?: Record<string, string | number>,
+      force = false,
+    ): Promise<R | undefined> {
+      if (!force && key in this.cache && !this.isStale(key)) return this.cache[key] as R
+
+      const existing = inflight.get(key)
+      if (existing) {
+        await existing
+        return this.cache[key] as R | undefined
+      }
 
       const config = useRuntimeConfig()
-      const data = await fetchWithHmac<{ trends: Trend[] }>(`${config.public.apiUrl}/api/trends`, {
-        params: { days, limit },
-      })
-      this.trends = data.trends
-      this.lastFetched[key] = Date.now()
+      const { hooks } = useApiSlow()
+      this.loading[key] = true
+      this.errors[key] = null
+
+      const run = (async () => {
+        try {
+          const raw = await apiRequest<T>(`${config.public.apiUrl}${path}`, { params, ...hooks })
+          this.cache[key] = select(raw)
+          this.lastFetched[key] = Date.now()
+        } catch (err) {
+          this.errors[key] = normalizeApiError(err)
+        } finally {
+          this.loading[key] = false
+          inflight.delete(key)
+        }
+      })()
+      inflight.set(key, run)
+      await run
+      return this.cache[key] as R | undefined
     },
 
-    async fetchStats() {
-      if (this.stats && !this.isStale('stats')) return
-
-      const config = useRuntimeConfig()
-      this.stats = await fetchWithHmac<Stats>(`${config.public.apiUrl}/api/stats`)
-      this.lastFetched.stats = Date.now()
-    },
-
-    async fetchPredictions(limit = 10) {
-      const key = `predictions-${limit}`
-      if (this.predictions.length >= limit && !this.isStale(key)) return
-
-      const config = useRuntimeConfig()
-      const data = await fetchWithHmac<{ predictions: Prediction[] }>(
-        `${config.public.apiUrl}/api/predictions`,
-        {
-          params: { limit },
-        },
+    async fetchTrends(days = 30, limit = 30, force = false) {
+      const data = await this.load<{ trends: Trend[] }, Trend[]>(
+        keys.trends(days, limit),
+        '/api/trends',
+        (r) => r.trends ?? [],
+        { days, limit },
+        force,
       )
-      this.predictions = data.predictions
-      this.lastFetched[key] = Date.now()
+      if (data) this.trends = data
     },
 
-    async fetchNews(params: Record<string, string | number> = { limit: 50 }) {
-      const key = `news-${JSON.stringify(params)}`
-      if (this.news.length && !this.isStale(key)) return
-
-      const config = useRuntimeConfig()
-      const data = await fetchWithHmac<{ news: TrendsState['news'] }>(
-        `${config.public.apiUrl}/api/news`,
-        {
-          params,
-        },
+    async fetchStats(force = false) {
+      const data = await this.load<Stats, Stats>(
+        keys.stats(),
+        '/api/stats',
+        (r) => r,
+        undefined,
+        force,
       )
-      this.news = data.news
-      this.lastFetched[key] = Date.now()
+      if (data) this.stats = data
+    },
+
+    async fetchPredictions(limit = 10, force = false) {
+      const data = await this.load<{ predictions: Prediction[] }, Prediction[]>(
+        keys.predictions(limit),
+        '/api/predictions',
+        (r) => r.predictions ?? [],
+        { limit },
+        force,
+      )
+      if (data) this.predictions = data
+    },
+
+    async fetchNews(params: Record<string, string | number> = { limit: 50 }, force = false) {
+      const data = await this.load<{ news: NewsItem[] }, NewsItem[]>(
+        keys.news(params),
+        '/api/news',
+        (r) => r.news ?? [],
+        params,
+        force,
+      )
+      if (data) this.news = data
+    },
+
+    isLoading(key: string) {
+      return !!this.loading[key]
+    },
+
+    errorFor(key: string) {
+      return this.errors[key] ?? null
     },
 
     isStale(key: string) {
@@ -90,3 +170,5 @@ export const useTrendsStore = defineStore('trends', {
     },
   },
 })
+
+export const trendsKeys = keys
