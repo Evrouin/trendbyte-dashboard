@@ -50,7 +50,9 @@ export function useApiRequest<T>(
   )
 
   const { data, status, refresh } = asyncData
-  const error = computed(() => (asyncData.error.value ? normalizeApiError(asyncData.error.value) : null))
+  const error = computed(() =>
+    asyncData.error.value ? normalizeApiError(asyncData.error.value) : null,
+  )
   const hasData = computed(() => data.value !== undefined && data.value !== null)
   /** True until the first result (or error) arrives. */
   const loading = computed(
