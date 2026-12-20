@@ -25,6 +25,10 @@
   --color-purple: #d2a8ff;
   --color-yellow: #dbab09;
   --color-red: #f85149;
+  --color-pink: #f778ba;
+  --color-orange: #ffa657;
+  --color-cyan: #56d4dd;
+  --color-teal: #39c5bb;
 }
 
 html.light {
@@ -40,6 +44,10 @@ html.light {
   --color-text: #1f2328;
   --color-text-secondary: #656d76;
   --color-text-muted: #8b949e;
+  --color-pink: #bf3989;
+  --color-orange: #bc4c00;
+  --color-cyan: #0e7490;
+  --color-teal: #0f766e;
 }
 
 body {
