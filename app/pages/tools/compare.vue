@@ -77,8 +77,6 @@ import { useTrendsStore, trendsKeys } from '~/stores/trends'
 
 useHead({ title: 'Compare — TrendByte' })
 
-const config = useRuntimeConfig()
-const baseUrl = config.public.apiUrl
 const { hooks } = useApiSlow()
 
 const store = useTrendsStore()
@@ -104,7 +102,7 @@ const loadHistory = async (name: string, force = false) => {
   loadingNames.value = [...loadingNames.value, name]
   try {
     const data = await apiRequest<{ history: { score: number; calculated_at: string }[] }>(
-      `${baseUrl}/api/trends/${toSlug(name)}`,
+      `/api/trends/${toSlug(name)}`,
       hooks,
     )
     const history = data?.history || []

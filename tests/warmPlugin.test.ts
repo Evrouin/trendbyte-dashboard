@@ -5,7 +5,6 @@ const hooks = { onSlow: vi.fn(), onSettle: vi.fn() }
 let mounted: (() => void) | undefined
 
 vi.stubGlobal('defineNuxtPlugin', (fn: () => void) => fn)
-vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiUrl: 'https://api.test' } }))
 vi.stubGlobal('useApiSlow', () => ({ hooks }))
 vi.stubGlobal('useNuxtApp', () => ({
   hook: (_name: string, cb: () => void) => {
@@ -28,7 +27,7 @@ describe('warm.client plugin', () => {
     expect(() => mounted?.()).not.toThrow()
     expect(apiRequest).toHaveBeenCalledTimes(1)
     const [url, opts] = apiRequest.mock.calls[0]!
-    expect(url).toBe('https://api.test/api/status')
+    expect(url).toBe('/api/status')
     expect(opts.retries).toBe(0)
     await new Promise((r) => setTimeout(r, 0))
   })

@@ -1,26 +1,14 @@
-import { signRequest } from '~/utils/hmac'
-
+/**
+ * Requests go to this site's own /api proxy, which signs them on the server. The only job left
+ * here is telling the user about rate limiting, since they can act on it.
+ */
 export default defineNuxtPlugin(() => {
-  const config = useRuntimeConfig()
-  const apiUrl = config.public.apiUrl as string
-  const secret = config.public.hmacSecret as string
   let lastRateLimitToast = 0
 
   globalThis.$fetch = $fetch.create({
-    async onRequest({ request, options }) {
-      const url = typeof request === 'string' ? request : request.toString()
-      if (!url.startsWith(apiUrl)) return
-
-      const pathname = new URL(url).pathname
-      const method = ((options.method as string) || 'GET').toUpperCase()
-      const { signature, timestamp } = await signRequest(method, pathname, secret)
-
-      options.headers.set('X-Signature', signature)
-      options.headers.set('X-Timestamp', timestamp)
-    },
     onResponseError({ response }) {
       // Pages show their own error state after retries, so only rate limiting is surfaced
-      // here (once per 10s), since the user can act on it.
+      // here (once per 10s).
       if (
         import.meta.client &&
         response.status === 429 &&

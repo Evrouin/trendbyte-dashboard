@@ -13,10 +13,15 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    public: {
-      apiUrl: process.env.NUXT_PUBLIC_API_URL || 'https://trendbyte.evrouin.com',
-      hmacSecret: process.env.NUXT_PUBLIC_HMAC_SECRET || '',
-    },
+    // Private keys: used by the /api proxy only and never sent to the browser. The browser
+    // calls this site's own /api, so nothing public is needed here. The NUXT_PUBLIC_* names
+    // are read as a fallback so existing deployments keep working until their env is renamed.
+    apiUrl:
+      process.env.NUXT_API_URL ||
+      process.env.NUXT_PUBLIC_API_URL ||
+      'https://trendbyte.evrouin.com',
+    hmacSecret: process.env.NUXT_HMAC_SECRET || process.env.NUXT_PUBLIC_HMAC_SECRET || '',
+    public: {},
   },
 
   app: {

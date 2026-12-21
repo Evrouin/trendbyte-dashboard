@@ -22,7 +22,6 @@ export function useApiRequest<T>(
   path: Getter<string>,
   options: UseApiRequestOptions = {},
 ) {
-  const config = useRuntimeConfig()
   const globalSlow = useApiSlow()
   const slow = ref(false)
   const { params, server = false, watch: extraWatch = [], ...requestOptions } = options
@@ -30,7 +29,7 @@ export function useApiRequest<T>(
   const asyncData = useAsyncData<T>(
     key,
     () =>
-      apiRequest<T>(`${config.public.apiUrl}${toValue(path)}`, {
+      apiRequest<T>(toValue(path), {
         ...requestOptions,
         params: toValue(params),
         onSlow: () => {

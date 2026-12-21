@@ -1,6 +1,5 @@
 import type { FetchOptions } from 'ofetch'
 import { normalizeApiError } from './apiError'
-import { fetchWithHmac } from './fetchWithHmac'
 
 export type Fetcher = <T>(url: string, options: FetchOptions) => Promise<T>
 
@@ -26,6 +25,9 @@ export const API_TIMEOUT = 30_000
 export const API_SLOW_AFTER = 4_000
 const MAX_RETRY_AFTER_MS = 10_000
 
+const defaultFetcher: Fetcher = <T>(url: string, options: FetchOptions) =>
+  $fetch(url, options as Parameters<typeof $fetch>[1]) as Promise<T>
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
@@ -37,7 +39,7 @@ export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}
     slowAfter = API_SLOW_AFTER,
     onSlow,
     onSettle,
-    fetcher = fetchWithHmac as Fetcher,
+    fetcher = defaultFetcher,
     sleep = defaultSleep,
   } = options
 

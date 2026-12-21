@@ -3,11 +3,9 @@
  * already waking up by the time the user navigates. Failures are ignored.
  */
 export default defineNuxtPlugin(() => {
-  const config = useRuntimeConfig()
   const { hooks } = useApiSlow()
 
-  const ping = () =>
-    apiRequest(`${config.public.apiUrl}/api/status`, { retries: 0, ...hooks }).catch(() => {})
+  const ping = () => apiRequest('/api/status', { retries: 0, ...hooks }).catch(() => {})
 
   useNuxtApp().hook('app:mounted', () => {
     void ping()

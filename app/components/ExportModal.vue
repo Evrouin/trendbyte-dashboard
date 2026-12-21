@@ -113,9 +113,6 @@
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', val: boolean): void }>()
 
-const config = useRuntimeConfig()
-const baseUrl = config.public.apiUrl
-
 const today = new Date()
 const thirtyDaysAgo = new Date(today.getTime() - 30 * 86400000)
 const toDateStr = (d: Date) => d.toISOString().slice(0, 10)
@@ -160,10 +157,7 @@ const runDownload = async () => {
   if (dateRange.value.from) params.from_date = dateRange.value.from
   if (dateRange.value.to) params.to_date = dateRange.value.to
 
-  const data = await fetchWithHmac<Record<string, unknown>>(
-    `${baseUrl}${endpointMap[dataType.value]}`,
-    { params },
-  )
+  const data = await $fetch<Record<string, unknown>>(endpointMap[dataType.value]!, { params })
 
   let content: string
   let mime: string

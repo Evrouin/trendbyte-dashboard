@@ -7,7 +7,6 @@ vi.stubGlobal('ref', ref)
 vi.stubGlobal('watch', watch)
 vi.stubGlobal('nextTick', nextTick)
 vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
-vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiUrl: 'http://api' } }))
 
 import ExportModal from '../app/components/ExportModal.vue'
 import { useFocusTrap } from '../app/composables/useFocusTrap'

@@ -94,14 +94,13 @@ export const useTrendsStore = defineStore('trends', {
         return this.cache[key] as R | undefined
       }
 
-      const config = useRuntimeConfig()
       const { hooks } = useApiSlow()
       this.loading[key] = true
       this.errors[key] = null
 
       const run = (async () => {
         try {
-          const raw = await apiRequest<T>(`${config.public.apiUrl}${path}`, { params, ...hooks })
+          const raw = await apiRequest<T>(path, { params, ...hooks })
           this.cache[key] = select(raw)
           this.lastFetched[key] = Date.now()
         } catch (err) {

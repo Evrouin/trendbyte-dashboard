@@ -47,7 +47,6 @@ describe('useTrendsStore fetching', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     apiRequest.mockReset()
-    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiUrl: 'http://api' } }))
     vi.stubGlobal('useApiSlow', () => ({ hooks: {} }))
   })
 

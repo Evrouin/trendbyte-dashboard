@@ -155,8 +155,6 @@ import { formatGrowth } from '~/utils/formatGrowth'
 
 useHead({ title: 'Tech Lookup — TrendByte' })
 
-const config = useRuntimeConfig()
-const baseUrl = config.public.apiUrl
 const { hooks } = useApiSlow()
 
 const { names: allNames } = useTechNames()
@@ -204,7 +202,7 @@ const lookup = async (name: string) => {
   detailError.value = null
   detailLoading.value = true
   try {
-    const data = await apiRequest<TrendDetail>(`${baseUrl}/api/trends/${toSlug(name)}`, {
+    const data = await apiRequest<TrendDetail>(`/api/trends/${toSlug(name)}`, {
       ...hooks,
     })
     if (id === requestId) detail.value = data
