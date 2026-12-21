@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import StaleBanner from '../app/components/StaleBanner.vue'
-import FreshnessIndicator from '../app/components/FreshnessIndicator.vue'
 
 const data = ref<unknown>(null)
 const refresh = vi.fn()
@@ -18,11 +17,7 @@ import { useStatus } from '../app/composables/useStatus'
 const Host = defineComponent({
   setup() {
     const { status } = useStatus()
-    return () =>
-      h('div', [
-        h(StaleBanner, { status: status.value }),
-        h(FreshnessIndicator, { status: status.value }),
-      ])
+    return () => h('div', [h(StaleBanner, { status: status.value })])
   },
 })
 

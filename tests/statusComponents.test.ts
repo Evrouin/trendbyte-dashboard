@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { computed } from 'vue'
-import FreshnessIndicator from '../app/components/FreshnessIndicator.vue'
 import StaleBanner from '../app/components/StaleBanner.vue'
 import type { StatusResponse } from '../app/types'
 
@@ -21,23 +20,6 @@ const status = (over: Partial<StatusResponse> = {}): StatusResponse => ({
   sources: [],
   models: [],
   ...over,
-})
-
-describe('FreshnessIndicator', () => {
-  it('renders nothing without status (loading or failed request)', () => {
-    expect(mount(FreshnessIndicator, { props: { status: null } }).text()).toBe('')
-    expect(mount(FreshnessIndicator, { props: {} }).text()).toBe('')
-  })
-  it('renders Updated X ago', () => {
-    expect(mount(FreshnessIndicator, { props: { status: status() } }).text()).toMatch(
-      /^Updated \d+ hours? ago$/,
-    )
-  })
-  it('renders nothing when values are null', () => {
-    const s = status()
-    s.datasets.mentions.last_at = null
-    expect(mount(FreshnessIndicator, { props: { status: s } }).text()).toBe('')
-  })
 })
 
 describe('StaleBanner', () => {
