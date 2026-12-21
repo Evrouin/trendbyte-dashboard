@@ -84,7 +84,7 @@
               <DataTable
                 :columns="historyColumns"
                 :rows="historyRows"
-                row-key="date"
+                row-key="key"
                 dense
                 aria-label="Score history values"
               />
@@ -188,6 +188,7 @@ const historyColumns: DataTableColumn[] = [
 ]
 const historyRows = computed(() =>
   history.value.map((h) => ({
+    key: h.calculated_at,
     date: formatDateUTC(h.calculated_at),
     score: formatScore(h.score),
     mentions: formatCount(h.mentions),
