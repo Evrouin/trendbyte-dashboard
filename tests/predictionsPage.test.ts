@@ -117,8 +117,8 @@ describe('predictions page', () => {
     expect(text).not.toContain('3 of 20')
   })
 
-  it('works without a track record', () => {
+  it('works without a track record by saying nothing has resolved', () => {
     record.value = null
-    expect(make().find('[data-test=evidence]').exists()).toBe(false)
+    expect(make().find('[data-test=evidence]').text()).toContain('no predictions have resolved yet')
   })
 })
