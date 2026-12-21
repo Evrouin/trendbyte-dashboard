@@ -45,11 +45,6 @@ const { data, loading, error, retry } = useApiRequest<TrendDetail>(
   `/api/trends/${toSlug(props.name)}`,
 )
 
-const lifecycle = computed(() => {
-  if (!data.value) return ''
-  const g = data.value.trend.growth_pct
-  if (g > 10) return 'rising'
-  if (g < -10) return 'declining'
-  return 'stable'
-})
+/** The phase comes from the backend. A `{}` lifecycle has no phase, so no badge shows. */
+const lifecycle = computed(() => data.value?.lifecycle?.phase)
 </script>

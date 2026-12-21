@@ -239,11 +239,8 @@ const { data, error, loading, refreshing, retry } = useApiRequest<TrendDetailRes
   { params: computed(() => ({ granularity: granularity.value })) },
 )
 
-// The lifecycle badge is optional, so its loading and failure states stay silent.
-const { data: lifecycle } = useApiRequest<{ phase: string; momentum: number }>(
-  `trend-lifecycle-${safeName}`,
-  `/api/trends/${encodedName}/lifecycle`,
-)
+// The detail response already carries the lifecycle, so no second request is needed.
+const lifecycle = computed(() => data.value?.lifecycle)
 
 const notFound = computed(() => error.value?.kind === 'not-found')
 /** A 404 gets its own friendlier state, so only other errors use the generic error card. */
@@ -256,14 +253,6 @@ useSeoMeta({
     data.value?.trend
       ? `${data.value.trend.name} has a score of ${Math.round(data.value.trend.score)} across ${data.value.trend.sources.join(', ')}.`
       : `Trend details for ${safeName}`,
-})
-
-const lifecycleClass = computed(() => {
-  const phase = lifecycle.value?.phase
-  if (phase === 'rising') return 'bg-success/20 text-success'
-  if (phase === 'peaking') return 'bg-warning/20 text-warning'
-  if (phase === 'declining') return 'bg-red/20 text-red'
-  return 'bg-accent/20 text-accent'
 })
 
 const sourceBreakdown = computed(() => {
