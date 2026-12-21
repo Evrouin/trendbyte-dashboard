@@ -121,6 +121,22 @@ const lobeMap: Record<string, string> = {
   Windsurf: 'windsurf',
 }
 
+/**
+ * Devicon logos drawn in black. They are inverted on the dark theme, or they would disappear
+ * against the dark background.
+ */
+const darkDevicon = new Set([
+  'Deno',
+  'Emacs',
+  'Express',
+  'GitHub',
+  'Kafka',
+  'Next.js',
+  'Rust',
+  'Unreal',
+  'Vercel',
+])
+
 /** Names whose Simple Icons slug is not the lower-cased name. */
 const simpleMap: Record<string, string> = {
   '.NET': 'dotnet',
@@ -156,7 +172,11 @@ export function getTechIconSources(name: string): TechIconSource[] {
   const sources: TechIconSource[] = []
 
   const devicon = slugMap[name]
-  if (devicon) sources.push({ url: `${DEVICON_BASE}/${devicon}.svg` })
+  if (devicon)
+    sources.push({
+      url: `${DEVICON_BASE}/${devicon}.svg`,
+      ...(darkDevicon.has(name) ? { mono: true } : {}),
+    })
 
   const lobe = lobeMap[name]
   if (lobe) sources.push({ url: `${LOBE_BASE}/${lobe}.svg`, mono: !lobe.endsWith('-color') })

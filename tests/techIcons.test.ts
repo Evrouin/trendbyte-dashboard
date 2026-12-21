@@ -14,6 +14,12 @@ describe('getTechIconSources', () => {
     expect(rest.at(-1)!.url).toContain('simple-icons')
   })
 
+  it('inverts black Devicon logos on dark themes but not colored ones', () => {
+    expect(getTechIconSources('Rust')[0]).toMatchObject({ mono: true })
+    expect(getTechIconSources('GitHub')[0]).toMatchObject({ mono: true })
+    expect(getTechIconSources('Python')[0]!.mono).toBeUndefined()
+  })
+
   it('uses LobeHub for AI brands that Devicon does not have', () => {
     const claude = getTechIconSources('Claude')[0]!
     expect(claude.url).toContain('lobehub')
