@@ -98,4 +98,35 @@ describe('useTrendDetails', () => {
     await settle()
     expect(apiRequest).toHaveBeenCalledTimes(1)
   })
+
+  it('does not leave a shared name idle when one consumer drops it', async () => {
+    const gate = deferred()
+    apiRequest.mockImplementation((url: string) =>
+      url.endsWith('/block') ? gate.promise : Promise.resolve(detail(url)),
+    )
+    const a = ref(['block', 'shared'])
+    useTrendDetails(a, { concurrency: 1 })
+    const b = useTrendDetails(ref(['shared']), { concurrency: 1 })
+    await nextTick()
+    a.value = ['block']
+    gate.resolve(detail('block'))
+    await settle()
+    expect(b.entries.value.shared!.status).toBe('ok')
+  })
+
+  it('applies one concurrency limit across consumers', async () => {
+    let inFlight = 0
+    let peak = 0
+    apiRequest.mockImplementation(async (url: string) => {
+      inFlight++
+      peak = Math.max(peak, inFlight)
+      await new Promise((r) => setTimeout(r, 5))
+      inFlight--
+      return detail(url)
+    })
+    useTrendDetails(ref(['a', 'b', 'c']), { concurrency: 2 })
+    useTrendDetails(ref(['d', 'e', 'f']), { concurrency: 2 })
+    await new Promise((r) => setTimeout(r, 80))
+    expect(peak).toBe(2)
+  })
 })

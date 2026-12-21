@@ -1,4 +1,4 @@
-import { computed, reactive, toValue, watch, type MaybeRef } from 'vue'
+import { computed, onScopeDispose, reactive, toValue, watch, type MaybeRef } from 'vue'
 import type { TrendDetail } from '../types'
 import { apiRequest } from '../utils/apiRequest'
 import { normalizeApiError, type ApiError } from '../utils/apiError'
@@ -23,6 +23,28 @@ interface CacheEntry extends DetailEntry {
 const cache = reactive<Record<string, CacheEntry>>({})
 const inflight = new Map<string, Promise<void>>()
 
+// Every live consumer registers what it wants. A queued request is skipped only when nobody does,
+// and one limit applies to all consumers together.
+interface Consumer {
+  wants: () => Set<string>
+  limit: number
+}
+const consumers = new Set<Consumer>()
+let active = 0
+const queue: (() => void)[] = []
+const maxConcurrent = () => Math.min(3, ...[...consumers].map((c) => c.limit))
+const pump = () => {
+  while (active < maxConcurrent() && queue.length) {
+    active++
+    queue.shift()!()
+  }
+}
+const isWanted = (name: string) => {
+  const key = name.trim().toLowerCase()
+  return [...consumers].some((c) => c.wants().has(key))
+}
+const isClient = () => typeof window !== 'undefined'
+
 const keyOf = (name: string, granularity?: string) =>
   `${name.trim().toLowerCase()}|${granularity ?? ''}`
 
@@ -31,6 +53,9 @@ const IDLE: DetailEntry = { data: null, status: 'idle', error: null }
 export function resetTrendDetailCacheForTests() {
   for (const k of Object.keys(cache)) delete cache[k]
   inflight.clear()
+  consumers.clear()
+  queue.length = 0
+  active = 0
 }
 
 /**
@@ -44,19 +69,15 @@ export function useTrendDetails(
   const limit = Math.max(1, opts.concurrency ?? 3)
   const { hooks } = useApiSlow()
 
-  let active = 0
-  const queue: (() => void)[] = []
-  const pump = () => {
-    while (active < limit && queue.length) {
-      active++
-      queue.shift()!()
-    }
-  }
-
   const wanted = () => new Set(toValue(names).map((n) => n.trim().toLowerCase()))
+  const consumer: Consumer = { wants: wanted, limit }
+  consumers.add(consumer)
+  onScopeDispose(() => consumers.delete(consumer))
   const gran = () => toValue(opts.granularity)
 
   const load = (name: string, force = false): Promise<void> => {
+    // The server renders loading states only. Fetching there would outlive the response.
+    if (!isClient()) return Promise.resolve()
     const g = gran()
     const key = keyOf(name, g)
     const hit = cache[key]
@@ -81,7 +102,7 @@ export function useTrendDetails(
       queue.push(async () => {
         try {
           // A name removed while it waited in the queue is skipped, not fetched.
-          if (!wanted().has(name.trim().toLowerCase())) {
+          if (!isWanted(name)) {
             if (cache[key]?.status === 'loading') cache[key] = { ...IDLE, at: 0 }
             return
           }
