@@ -1,10 +1,10 @@
 import type { MethodologyResponse } from '~/types'
 
-export const NOT_AVAILABLE = 'n/a'
+export const ABOUT_NOT_AVAILABLE = 'n/a'
 
 /** Formats a metric for display. Missing or non-finite values become "n/a". */
 export function formatMetric(value: number | null | undefined): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return NOT_AVAILABLE
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ABOUT_NOT_AVAILABLE
   return String(Math.round(value * 1000) / 1000)
 }
 
@@ -15,9 +15,9 @@ export function humanizeKey(key: string): string {
 
 /** Formats a timestamp or YYYY-MM-DD date as a local date. Missing or invalid values become "n/a". */
 export function formatAboutDate(value: string | null | undefined): string {
-  if (!value) return NOT_AVAILABLE
+  if (!value) return ABOUT_NOT_AVAILABLE
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return NOT_AVAILABLE
+  if (Number.isNaN(date.getTime())) return ABOUT_NOT_AVAILABLE
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value)
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
