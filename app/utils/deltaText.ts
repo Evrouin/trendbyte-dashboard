@@ -10,6 +10,7 @@ export const formatDeltaText = (
   if (value >= CLAMP) return `${CLAMP}${suffix}+`
   if (value <= -CLAMP) return `-${CLAMP}${suffix}+`
   const n = Number(Math.abs(value).toFixed(digits))
+  if (n === 0) return `0${suffix}`
   return `${value < 0 ? '-' : ''}${n}${suffix}`
 }
 

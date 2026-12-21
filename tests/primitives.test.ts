@@ -73,7 +73,24 @@ describe('Delta', () => {
         .text(),
     ).toBe('no change')
     expect(mount(Delta, { props: { value: null } }).text()).toBe('n/a')
-    expect(mount(Delta, { props: { value: 1500 } }).text()).toContain('+999%+')
+    const clamped = mount(Delta, { props: { value: 1500 } })
+    expect(clamped.text()).toContain('999%+')
+    expect(clamped.text()).not.toContain('+999%+')
+    expect(clamped.find('.sr-only').text()).toBe('up 999 percent or more')
+  })
+
+  it('speaks custom suffixes once', () => {
+    const w = mount(Delta, { props: { value: 3.5, suffix: 'pts' } })
+    expect(w.find('.sr-only').text()).toBe('up 3.5 pts')
+  })
+
+  it('does not show a negative zero', () => {
+    expect(formatDeltaText(-0.04)).toBe('0%')
+    expect(
+      mount(Delta, { props: { value: -0.04 } })
+        .find('.sr-only')
+        .text(),
+    ).toBe('no change')
   })
 
   it('formats text and direction helpers', () => {

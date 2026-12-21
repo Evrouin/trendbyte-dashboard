@@ -13,7 +13,7 @@
       <span aria-hidden="true">{{
         direction === 'up' ? '↑' : direction === 'down' ? '↓' : ''
       }}</span>
-      <span aria-hidden="true">{{ direction === 'up' ? '+' : '' }}{{ text }}</span>
+      <span aria-hidden="true">{{ direction === 'up' && !clamped ? '+' : '' }}{{ text }}</span>
       <span class="sr-only">{{ spoken }}</span>
     </template>
   </span>
@@ -30,11 +30,12 @@ const props = withDefaults(
 
 const direction = computed(() => deltaDirection(props.value))
 const text = computed(() => formatDeltaText(props.value, props.suffix, props.digits))
+const clamped = computed(() => text.value.endsWith('+'))
 const spoken = computed(() => {
-  const unit = props.suffix === '%' ? ' percent' : ` ${props.suffix}`
-  const body = text.value.replace('%', '').replace(/^-/, '')
-  if (direction.value === 'up') return `up ${body}${unit}`
-  if (direction.value === 'down') return `down ${body}${unit}`
-  return 'no change'
+  if (direction.value === 'flat') return 'no change'
+  const unit = props.suffix === '%' ? ' percent' : props.suffix ? ` ${props.suffix}` : ''
+  const body = formatDeltaText(Math.abs(props.value as number), '', props.digits).replace(/\+$/, '')
+  const more = clamped.value ? ' or more' : ''
+  return `${direction.value} ${body}${unit}${more}`
 })
 </script>
