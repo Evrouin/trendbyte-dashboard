@@ -1,5 +1,5 @@
 <template>
-  <div class="overflow-x-hidden">
+  <div class="overflow-x-clip">
     <NuxtLoadingIndicator color="var(--color-accent)" />
     <NuxtLayout>
       <NuxtPage />
