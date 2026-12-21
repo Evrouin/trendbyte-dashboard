@@ -4,6 +4,8 @@ export interface ChartSeriesInput {
   values: number[]
   /** ISO dates, one per value. When every series has them, series align by date. */
   dates?: string[]
+  /** Position of this series in the selection, so its color matches chips and tables. */
+  colorIndex?: number
 }
 
 export interface AlignedSeries {

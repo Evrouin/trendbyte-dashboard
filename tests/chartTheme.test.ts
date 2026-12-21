@@ -79,3 +79,12 @@ describe('alignSeries', () => {
     expect(alignSeries([])).toEqual({ labels: [], series: [] })
   })
 })
+
+describe('alignSeries color index', () => {
+  it('keeps the series list order and leaves color choice to the chart', () => {
+    const out = alignSeries([
+      { name: 'A', labels: [], values: [1], dates: ['2026-03-01'], colorIndex: 2 },
+    ])
+    expect(out.series[0]!.name).toBe('A')
+  })
+})

@@ -41,8 +41,10 @@ const ariaLabel = computed(() => {
 const chartData = computed(() => ({
   labels: aligned.value.labels,
   datasets: aligned.value.series.map((s, i) => {
-    const color = theme.value.series[i % theme.value.series.length]
-    const style = seriesStyle(i)
+    // A series keeps the color it has in the selection, even when others have no data to plot.
+    const idx = props.datasets.find((d) => d.name === s.name)?.colorIndex ?? i
+    const color = theme.value.series[idx % theme.value.series.length]
+    const style = seriesStyle(idx)
     return {
       label: s.name,
       data: s.data,
@@ -64,10 +66,8 @@ const chartOptions = computed(() => ({
   animation: prefersReducedMotion() ? (false as const) : undefined,
   interaction: { mode: 'index' as const, intersect: false },
   plugins: {
-    legend: {
-      display: true,
-      labels: { color: theme.value.text, boxWidth: 24, usePointStyle: false },
-    },
+    // The chips and the table beside the chart act as the legend, with the same line styles.
+    legend: { display: false },
     tooltip: {
       backgroundColor: theme.value.tooltipBg,
       borderColor: theme.value.border,

@@ -149,7 +149,10 @@ const remove = (name: string) => {
 
 const plotted = computed(() => {
   const series = selected.value
-    .map((n) => toSeries(n, entries.value[n]?.data ?? null))
+    .map((n, i) => {
+      const s = toSeries(n, entries.value[n]?.data ?? null)
+      return s ? { ...s, colorIndex: i } : null
+    })
     .filter((s): s is NonNullable<typeof s> => !!s)
   const cut = cutRange(series, range.value)
   return view.value === 'index' ? indexSeries(cut) : cut
