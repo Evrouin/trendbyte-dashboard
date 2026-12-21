@@ -175,9 +175,6 @@
                 >
                   <dt class="text-text-secondary sm:w-40 sm:shrink-0">{{ r.label }}</dt>
                   <dd class="m-0">
-                    <span v-if="r.detail && r.name" class="text-text-secondary"
-                      >{{ r.detail }}
-                    </span>
                     <NuxtLink
                       v-if="r.name"
                       :to="trendPath(r.name)"
@@ -185,7 +182,9 @@
                     >
                       {{ r.name }}
                     </NuxtLink>
-                    <span v-if="r.detail && !r.name" class="text-text">{{ r.detail }}</span>
+                    <span v-if="r.detail" :class="r.name ? 'text-text-secondary' : 'text-text'">
+                      {{ r.name ? ' ' : '' }}{{ r.detail }}
+                    </span>
                   </dd>
                 </div>
               </dl>

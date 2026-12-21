@@ -46,10 +46,15 @@ export function weeklyHighlights(weekly: Content): Highlight[] {
     rows.push({
       key: 'sentiment',
       label: 'Community sentiment',
-      name: has(vibe.top_positive) ? vibe.top_positive : null,
-      detail: has(vibe.top_positive)
-        ? `${formatVibeText(vibe.average_sentiment)}, most positive about`
-        : formatVibeText(vibe.average_sentiment),
+      name: null,
+      detail: formatVibeText(vibe.average_sentiment),
+    })
+  if (has(vibe?.top_positive))
+    rows.push({
+      key: 'positive',
+      label: 'Most positive about',
+      name: vibe.top_positive,
+      detail: '',
     })
   return rows
 }

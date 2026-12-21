@@ -168,6 +168,16 @@ describe('overview page', () => {
     expect(w.find('[data-test=evidence]').text()).toContain('9 of 40 resolved')
   })
 
+  it('says so when the rising stars model has no resolved predictions', async () => {
+    record.value = {
+      models: [{ model_version: 'rule:old', hits: 3, resolved: 20, precision: 0.15 }],
+    }
+    const w = make()
+    await flushPromises()
+    expect(w.find('[data-test=evidence]').text()).toContain('no predictions have resolved yet')
+    expect(w.find('[data-test=evidence]').text()).not.toContain('3 of 20')
+  })
+
   it('omits empty highlights instead of showing placeholder cards', async () => {
     const w = make()
     await flushPromises()
@@ -175,6 +185,7 @@ describe('overview page', () => {
     expect(weekly).toContain('Most discussed')
     expect(weekly).not.toContain('Fading')
     expect(weekly).toContain('Neutral (0.00)')
+    expect(weekly).toContain('Most positive about')
     expect(w.text()).not.toMatch(/None this week|None detected/)
     expect(w.find('[data-test=monthly]').text()).toContain('+3 ranks')
   })

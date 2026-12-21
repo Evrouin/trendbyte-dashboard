@@ -9,11 +9,11 @@ describe('overview highlights', () => {
       faded: {},
       community_vibe: { top_positive: 'Rust', average_sentiment: 0.31 },
     })
-    expect(rows.map((r) => r.key)).toEqual(['discussed', 'rising', 'sentiment'])
+    expect(rows.map((r) => r.key)).toEqual(['discussed', 'rising', 'sentiment', 'positive'])
     expect(rows[0]!.detail).toBe('1,234 mentions')
     expect(rows[1]!.detail).toBe('+200% week over week')
-    expect(rows[2]!.detail).toBe('Positive (+0.31), most positive about')
-    expect(rows[2]!.name).toBe('Rust')
+    expect(rows[2]).toMatchObject({ name: null, detail: 'Positive (+0.31)' })
+    expect(rows[3]).toMatchObject({ label: 'Most positive about', name: 'Rust', detail: '' })
   })
 
   it('shows the fading row with a down tone when there is one', () => {
@@ -28,8 +28,8 @@ describe('overview highlights', () => {
 
   it('treats a real zero sentiment as neutral, not missing', () => {
     const rows = weeklyHighlights({ community_vibe: { average_sentiment: 0 } })
+    expect(rows).toHaveLength(1)
     expect(rows[0]!.detail).toBe('Neutral (0.00)')
-    expect(rows[0]!.name).toBeNull()
   })
 
   it('handles empty or missing content', () => {
