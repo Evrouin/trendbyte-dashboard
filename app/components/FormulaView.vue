@@ -32,7 +32,7 @@
             ({{ item.number }})
           </span>
         </div>
-        <figcaption v-if="item.block.note" class="text-text-muted -mt-1 pl-2 text-xs">
+        <figcaption v-if="item.block.note" class="text-text-muted mt-1 pb-2 pl-2 text-xs">
           {{ item.block.note }}
         </figcaption>
       </figure>
