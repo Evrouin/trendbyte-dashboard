@@ -34,6 +34,30 @@ describe('CompareSelection', () => {
     expect(w.emitted('remove')![0]).toEqual(['Vue'])
   })
 
+  it('moves focus to the search box and says what was removed', async () => {
+    const w = mount(CompareSelection, {
+      props: { names: ['React', 'Vue'], allNames: ALL, suggested: [] },
+      global: { components: { TechSearchInput } },
+      attachTo: document.body,
+    })
+    await w.findAll('[data-test=remove]')[0]!.trigger('click')
+    await w.vm.$nextTick()
+    expect(document.activeElement).toBe(w.find('input').element)
+    expect(w.find('[data-test=status]').text()).toBe('Removed React.')
+    w.unmount()
+  })
+
+  it('refuses typed names when the technology list has not loaded', async () => {
+    const w = mount(CompareSelection, {
+      props: { names: [], allNames: [], suggested: [] },
+      global: { components: { TechSearchInput } },
+    })
+    await w.find('input').setValue('anything')
+    await w.find('input').trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('add')).toBeUndefined()
+    expect(w.find('[data-test=status]').text()).toContain('not available')
+  })
+
   it('offers Clear all only with more than one chip', async () => {
     expect(selection(['React']).find('[data-test=clear]').exists()).toBe(false)
     const w = selection(['React', 'Vue'])
