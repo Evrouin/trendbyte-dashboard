@@ -139,7 +139,7 @@
             :rows="relatedRows"
             row-key="name"
             dense
-            caption="Correlation with this technology. It is not an emergence score."
+            caption="Technologies that appear alongside this one, in the order the API returns them. A value from 0 to 100 is an emergence score. A value between -1 and 1 is a correlation."
           >
             <template #cell-name="{ row }">
               <span class="inline-flex items-center gap-2">
@@ -212,12 +212,10 @@ const postRows = computed(() =>
 
 const relatedColumns: DataTableColumn[] = [
   { key: 'name', label: 'Technology' },
-  { key: 'correlation', label: 'Correlation', numeric: true },
+  { key: 'value', label: 'Value', numeric: true },
 ]
 const relatedRows = computed(() =>
-  [...(props.detail.related ?? [])]
-    .sort((a, b) => Math.abs(b.score) - Math.abs(a.score))
-    .map((r) => ({ name: r.name, correlation: Number(r.score.toFixed(2)) })),
+  (props.detail.related ?? []).map((r) => ({ name: r.name, value: Number(r.score.toFixed(2)) })),
 )
 
 const toast = useToast()

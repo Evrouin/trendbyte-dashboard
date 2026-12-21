@@ -122,7 +122,7 @@ describe('TechBrief', () => {
     expect(w.text()).not.toMatch(/null|NaN|undefined/)
   })
 
-  it('labels points by source and sorts related by absolute correlation', () => {
+  it('labels points by source and keeps related technologies in API order', () => {
     const w = make()
     expect(w.text()).toContain('1,500 stars')
     const related = w
@@ -130,8 +130,8 @@ describe('TechBrief', () => {
       .at(-1)!
       .findAll('tbody tr')
       .map((r) => r.find('a').text())
-    expect(related).toEqual(['Zig', 'Go'])
-    expect(w.text()).toContain('It is not an emergence score')
+    expect(related).toEqual(['Go', 'Zig'])
+    expect(w.text()).toContain('A value between -1 and 1 is a correlation')
   })
 
   it('opens post links in a new tab with a hint for screen readers', () => {
