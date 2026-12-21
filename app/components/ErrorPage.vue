@@ -56,6 +56,7 @@
 
 <script setup lang="ts">
 import { describeError, type ErrorInput } from '~/utils/errorPage'
+import { errorPageLinks } from '~/utils/navLinks'
 
 const props = defineProps<{ error: ErrorInput }>()
 
@@ -63,14 +64,7 @@ defineEmits<{ retry: []; home: [to?: string] }>()
 
 const info = computed(() => describeError(props.error))
 
-const links = [
-  { to: '/', label: 'Overview' },
-  { to: '/news', label: 'News' },
-  { to: '/trends', label: 'Trends' },
-  { to: '/predictions', label: 'Predictions' },
-  { to: '/categories', label: 'Categories' },
-  { to: '/tools/lookup', label: 'Tech Lookup' },
-]
+const links = errorPageLinks
 
 // Technical detail is only shown while developing.
 const detail = computed(() => (import.meta.dev ? props.error.message : null))
