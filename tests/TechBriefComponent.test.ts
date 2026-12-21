@@ -14,6 +14,8 @@ import Stat from '../app/components/Stat.vue'
 import StatStrip from '../app/components/StatStrip.vue'
 import Delta from '../app/components/Delta.vue'
 import EmptyState from '../app/components/EmptyState.vue'
+import PostsTable from '../app/components/PostsTable.vue'
+import RelatedTable from '../app/components/RelatedTable.vue'
 
 const detail = (over: Record<string, unknown> = {}) =>
   ({
@@ -71,7 +73,16 @@ const make = (d = detail()) =>
         SkeletonChart: true,
         ClientOnly: { template: '<div><slot /></div>' },
       },
-      components: { DocSection, DataTable, Stat, StatStrip, Delta, EmptyState },
+      components: {
+        DocSection,
+        DataTable,
+        Stat,
+        StatStrip,
+        Delta,
+        EmptyState,
+        PostsTable,
+        RelatedTable,
+      },
     },
   })
 

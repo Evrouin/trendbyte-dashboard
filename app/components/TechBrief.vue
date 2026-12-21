@@ -110,51 +110,10 @@
 
       <DocSection id="context" title="Posts and related technologies" number="3">
         <h3 class="text-text mb-2 text-base font-semibold">Top posts</h3>
-        <div v-if="detail.posts?.length" class="overflow-x-auto">
-          <DataTable
-            :columns="postColumns"
-            :rows="postRows"
-            row-key="url"
-            dense
-            aria-label="Top posts"
-          >
-            <template #cell-text="{ row }">
-              <a
-                :href="row.url as string"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="hover:text-accent line-clamp-2 break-words hover:underline"
-              >
-                {{ row.text }}<span class="sr-only"> (opens in a new tab)</span>
-              </a>
-            </template>
-          </DataTable>
-        </div>
-        <p v-else class="text-text-muted text-sm">No posts collected yet.</p>
+        <PostsTable :posts="detail.posts ?? []" />
 
         <h3 class="text-text mt-8 mb-2 text-base font-semibold">Related technologies</h3>
-        <div v-if="detail.related?.length" class="overflow-x-auto">
-          <DataTable
-            :columns="relatedColumns"
-            :rows="relatedRows"
-            row-key="name"
-            dense
-            caption="Technologies that appear alongside this one, in the order the API returns them. A value from 0 to 100 is an emergence score. A value between -1 and 1 is a correlation."
-          >
-            <template #cell-name="{ row }">
-              <span class="inline-flex items-center gap-2">
-                <TechIcon :name="row.name as string" size="sm" />
-                <NuxtLink
-                  :to="trendPath(row.name as string)"
-                  class="hover:text-accent hover:underline"
-                >
-                  {{ row.name }}
-                </NuxtLink>
-              </span>
-            </template>
-          </DataTable>
-        </div>
-        <p v-else class="text-text-muted text-sm">No related technologies yet.</p>
+        <RelatedTable :related="detail.related ?? []" />
       </DocSection>
     </div>
   </article>
@@ -165,7 +124,7 @@ import { computed } from 'vue'
 import type { TrendDetail } from '../types'
 import type { DataTableColumn } from './DataTable.vue'
 import { formatCount, formatDateUTC, formatScore } from '../utils/formatTrend'
-import { historyLabels, historyRange, postPointsLabel } from '../utils/techBrief'
+import { historyLabels, historyRange } from '../utils/techBrief'
 import { trendPath } from '../utils/trendPath'
 
 const props = defineProps<{ detail: TrendDetail }>()
@@ -193,30 +152,6 @@ const historyRows = computed(() =>
     score: formatScore(h.score),
     mentions: formatCount(h.mentions),
   })),
-)
-
-const postColumns: DataTableColumn[] = [
-  { key: 'source', label: 'Source', hideBelow: 'sm' },
-  { key: 'text', label: 'Post' },
-  { key: 'points', label: 'Points', numeric: true },
-  { key: 'date', label: 'Collected', hideBelow: 'md' },
-]
-const postRows = computed(() =>
-  (props.detail.posts ?? []).map((p) => ({
-    url: p.url,
-    source: p.source,
-    text: p.description || p.url,
-    points: p.stars ? `${formatCount(p.stars)} ${postPointsLabel(p.source)}` : 'n/a',
-    date: formatDateUTC(p.collected_at),
-  })),
-)
-
-const relatedColumns: DataTableColumn[] = [
-  { key: 'name', label: 'Technology' },
-  { key: 'value', label: 'Value', numeric: true },
-]
-const relatedRows = computed(() =>
-  (props.detail.related ?? []).map((r) => ({ name: r.name, value: Number(r.score.toFixed(2)) })),
 )
 
 const toast = useToast()
