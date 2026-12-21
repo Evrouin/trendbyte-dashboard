@@ -18,7 +18,7 @@
       <tbody v-for="g in groups" :key="g.day" data-test="day">
         <tr>
           <th
-            scope="colgroup"
+            scope="rowgroup"
             colspan="5"
             class="!text-text !border-t-0 !pt-6 !text-sm !font-semibold !normal-case"
             data-test="day-heading"

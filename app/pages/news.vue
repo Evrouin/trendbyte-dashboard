@@ -48,7 +48,7 @@
       :loading="loading"
       :refreshing="refreshing"
       :error="error"
-      :empty="false"
+      :empty="!loaded"
       @retry="reload"
     >
       <template #skeleton><SkeletonTable :rows="8" :cols="4" /></template>
@@ -146,7 +146,7 @@ const load = async () => {
     loaded.value = true
     if (loadingMore.value)
       announce.value = `${items.value.length - before} more items loaded, ${items.value.length} in total.`
-  } else if (loadingMore.value) {
+  } else if (loadingMore.value && limit.value > pageSize) {
     limit.value -= pageSize // keep the button usable after a failed "Show more"
   }
   loadingMore.value = false
@@ -156,6 +156,10 @@ const load = async () => {
 const reload = () => {
   limit.value = pageSize
   announce.value = ''
+  // A new filter must not leave the old filter's items on screen if the request fails.
+  loadingMore.value = false
+  loaded.value = false
+  items.value = []
   return load()
 }
 
@@ -166,10 +170,14 @@ onMounted(() => {
 
 watch(dateRange, reload, { deep: true })
 
+// Posts without a usable date cannot be placed in a day, so they are left out of the list and
+// the count alike.
+const dated = computed(() => items.value.filter((i) => !Number.isNaN(Date.parse(i.collected_at))))
+
 const filteredNews = computed(() => {
-  if (!search.value) return items.value
+  if (!search.value) return dated.value
   const q = search.value.toLowerCase()
-  return items.value.filter(
+  return dated.value.filter(
     (item) =>
       item.name?.toLowerCase().includes(q) ||
       item.source.toLowerCase().includes(q) ||

@@ -70,6 +70,11 @@ describe('NewsList', () => {
     expect(w.text()).not.toMatch(/null|undefined|NaN/)
   })
 
+  it('ties each day heading to its rows with a rowgroup scope', () => {
+    const w = make([item()])
+    expect(w.find('[data-test=day-heading]').attributes('scope')).toBe('rowgroup')
+  })
+
   it('has no glass cards', () => {
     expect(make([item()]).html()).not.toContain('glass-card')
   })
