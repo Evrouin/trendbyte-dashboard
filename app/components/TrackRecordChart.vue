@@ -16,6 +16,7 @@ import {
   Tooltip,
 } from 'chart.js'
 import { chartSummary, formatRatio, weeklyChartPoints } from '~/utils/trackRecord'
+import { useChartTheme } from '../utils/chartTheme'
 
 ChartJS.register(
   BarController,
@@ -39,34 +40,14 @@ const props = defineProps<{
 const points = computed(() => weeklyChartPoints(props.weekly))
 const ariaLabel = computed(() => chartSummary(props.title, props.weekly, props.baseRate))
 
-// Theme tokens are read from CSS variables so dark and light both stay legible.
-const colors = ref({
-  accent: '#58a6ff',
-  text: '#8b949e',
-  grid: 'rgba(88, 166, 255, 0.1)',
-  bg: '#161b22',
-  fg: '#f0f6fc',
-})
-
-const readColors = () => {
-  const css = getComputedStyle(document.documentElement)
-  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
-  colors.value = {
-    accent: v('--color-accent', colors.value.accent),
-    text: v('--color-text-secondary', colors.value.text),
-    grid: v('--color-border-subtle', colors.value.grid),
-    bg: v('--color-bg-secondary', colors.value.bg),
-    fg: v('--color-text', colors.value.fg),
-  }
-}
-
-let observer: MutationObserver | null = null
-onMounted(() => {
-  readColors()
-  observer = new MutationObserver(readColors)
-  observer.observe(document.documentElement, { attributes: true })
-})
-onBeforeUnmount(() => observer?.disconnect())
+const theme = useChartTheme()
+const colors = computed(() => ({
+  accent: theme.value.accent,
+  text: theme.value.textMuted,
+  grid: theme.value.grid,
+  bg: theme.value.tooltipBg,
+  fg: theme.value.text,
+}))
 
 const reduceMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

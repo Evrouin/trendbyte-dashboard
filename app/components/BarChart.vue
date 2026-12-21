@@ -3,16 +3,21 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip } from 'chart.js'
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip } from 'chart.js'
+import { prefersReducedMotion, useChartTheme, withAlpha } from '../utils/chartTheme'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip)
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
 
 const props = defineProps<{
   labels: string[]
   values: number[]
+  /** Used for the accessible name. The visible caption belongs to the page. */
   title?: string
 }>()
+
+const theme = useChartTheme()
 
 const ariaLabel = computed(
   () =>
@@ -28,44 +33,39 @@ const chartData = computed(() => ({
   datasets: [
     {
       data: props.values,
-      backgroundColor: 'rgba(88, 166, 255, 0.6)',
-      borderColor: '#58a6ff',
+      backgroundColor: withAlpha(theme.value.accent, 0.6),
+      borderColor: theme.value.accent,
       borderWidth: 1,
       borderRadius: 6,
     },
   ],
 }))
 
-const chartOptions = {
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  animation: prefersReducedMotion() ? (false as const) : undefined,
   plugins: {
     legend: { display: false },
-    title: {
-      display: !!props.title,
-      text: props.title,
-      color: '#f0f6fc',
-      font: { size: 14, weight: 'bold' as const },
-    },
     tooltip: {
-      backgroundColor: '#161b22',
-      borderColor: 'rgba(88, 166, 255, 0.15)',
+      backgroundColor: theme.value.tooltipBg,
+      borderColor: theme.value.border,
       borderWidth: 1,
-      titleColor: '#f0f6fc',
-      bodyColor: '#8b949e',
+      titleColor: theme.value.text,
+      bodyColor: theme.value.textMuted,
     },
   },
   scales: {
     x: {
-      ticks: { color: '#8b949e', font: { size: 10 }, maxRotation: 45, padding: 4 },
+      ticks: { color: theme.value.textMuted, font: { size: 10 }, maxRotation: 45, padding: 4 },
       grid: { display: false },
-      border: { color: 'rgba(88, 166, 255, 0.1)' },
+      border: { color: theme.value.grid },
     },
     y: {
-      ticks: { color: '#8b949e', font: { size: 11 } },
-      grid: { color: 'rgba(88, 166, 255, 0.05)' },
+      ticks: { color: theme.value.textMuted, font: { size: 11 } },
+      grid: { color: theme.value.grid },
       border: { display: false },
     },
   },
-}
+}))
 </script>

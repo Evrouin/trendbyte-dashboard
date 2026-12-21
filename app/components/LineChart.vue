@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -10,37 +11,44 @@ import {
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip,
   Filler,
 } from 'chart.js'
+import { prefersReducedMotion, useChartTheme, withAlpha } from '../utils/chartTheme'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Filler)
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler)
 
 const props = defineProps<{
   labels: string[]
   values: number[]
+  /** Used for the accessible name. The visible caption belongs to the page. */
   title?: string
+  yMin?: number
+  yMax?: number
+  /** Appended to tooltip values, for example `/ 100`. */
+  unit?: string
 }>()
 
-const ariaLabel = computed(
-  () =>
-    `${props.title ?? 'Line chart'}: ` +
-    props.labels
-      .slice(0, 10)
-      .map((l, i) => `${l} ${props.values[i]}`)
-      .join(', '),
-)
+const theme = useChartTheme()
+
+const ariaLabel = computed(() => {
+  const n = props.values.length
+  const head = props.title ?? 'Line chart'
+  if (!n) return `${head}: no data`
+  const min = Math.min(...props.values)
+  const max = Math.max(...props.values)
+  return `${head}: ${n} points from ${props.labels[0]} to ${props.labels[n - 1]}, from ${props.values[0]} to ${props.values[n - 1]}, low ${min}, high ${max}`
+})
 
 const chartData = computed(() => ({
   labels: props.labels,
   datasets: [
     {
       data: props.values,
-      borderColor: '#58a6ff',
-      backgroundColor: 'rgba(88, 166, 255, 0.1)',
+      borderColor: theme.value.accent,
+      backgroundColor: withAlpha(theme.value.accent, 0.1),
       borderWidth: 2,
-      pointBackgroundColor: '#58a6ff',
+      pointBackgroundColor: theme.value.accent,
       pointRadius: 3,
       tension: 0.3,
       fill: true,
@@ -48,30 +56,29 @@ const chartData = computed(() => ({
   ],
 }))
 
-const chartOptions = {
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  animation: prefersReducedMotion() ? (false as const) : undefined,
   layout: { padding: { bottom: 20 } },
   plugins: {
     legend: { display: false },
-    title: {
-      display: !!props.title,
-      text: props.title,
-      color: '#f0f6fc',
-      font: { size: 14, weight: 'bold' as const },
-    },
     tooltip: {
-      backgroundColor: '#161b22',
-      borderColor: 'rgba(88, 166, 255, 0.15)',
+      backgroundColor: theme.value.tooltipBg,
+      borderColor: theme.value.border,
       borderWidth: 1,
-      titleColor: '#f0f6fc',
-      bodyColor: '#8b949e',
+      titleColor: theme.value.text,
+      bodyColor: theme.value.textMuted,
+      callbacks: {
+        label: (ctx: { parsed: { y: number | null } }) =>
+          `${ctx.parsed.y}${props.unit ? ` ${props.unit}` : ''}`,
+      },
     },
   },
   scales: {
     x: {
       ticks: {
-        color: '#8b949e',
+        color: theme.value.textMuted,
         font: { size: 10 },
         maxRotation: 30,
         padding: 6,
@@ -79,13 +86,15 @@ const chartOptions = {
         maxTicksLimit: 8,
       },
       grid: { display: false },
-      border: { color: 'rgba(88, 166, 255, 0.1)' },
+      border: { color: theme.value.grid },
     },
     y: {
-      ticks: { color: '#8b949e', font: { size: 11 } },
-      grid: { color: 'rgba(88, 166, 255, 0.05)' },
+      min: props.yMin,
+      max: props.yMax,
+      ticks: { color: theme.value.textMuted, font: { size: 11 } },
+      grid: { color: theme.value.grid },
       border: { display: false },
     },
   },
-}
+}))
 </script>

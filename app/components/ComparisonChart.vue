@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -10,61 +11,88 @@ import {
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip,
   Legend,
 } from 'chart.js'
+import { alignSeries, type ChartSeriesInput } from '../utils/chartAlign'
+import { prefersReducedMotion, seriesStyle, useChartTheme } from '../utils/chartTheme'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
-
-const COLORS = ['#58a6ff', '#f78166', '#7ee787', '#d2a8ff', '#ffa657']
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend)
 
 const props = defineProps<{
-  datasets: { name: string; labels: string[]; values: number[] }[]
+  datasets: ChartSeriesInput[]
+  /** Y axis title, for example `Emergence score (0-100)`. */
+  yTitle?: string
+  /** Formats an ISO date for the x axis. Only used when series carry dates. */
+  formatLabel?: (iso: string) => string
 }>()
 
-const ariaLabel = computed(
-  () => `Score comparison of ${props.datasets.map((d) => d.name).join(', ')}`,
-)
+const theme = useChartTheme()
+
+const aligned = computed(() => alignSeries(props.datasets, props.formatLabel))
+
+const ariaLabel = computed(() => {
+  const a = aligned.value
+  if (!a.series.length) return 'Comparison chart: no data'
+  const range = a.labels.length ? `, ${a.labels[0]} to ${a.labels[a.labels.length - 1]}` : ''
+  return `${props.yTitle ?? 'Score'} comparison of ${a.series.map((s) => s.name).join(', ')}${range}`
+})
 
 const chartData = computed(() => ({
-  labels: props.datasets[0]?.labels || [],
-  datasets: props.datasets.map((ds, i) => ({
-    label: ds.name,
-    data: ds.values,
-    borderColor: COLORS[i % COLORS.length],
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    pointRadius: 2,
-    tension: 0.3,
-  })),
+  labels: aligned.value.labels,
+  datasets: aligned.value.series.map((s, i) => {
+    const color = theme.value.series[i % theme.value.series.length]
+    const style = seriesStyle(i)
+    return {
+      label: s.name,
+      data: s.data,
+      borderColor: color,
+      backgroundColor: color,
+      borderDash: style.dash,
+      pointStyle: style.pointStyle,
+      borderWidth: 2,
+      pointRadius: 3,
+      tension: 0.3,
+      spanGaps: true,
+    }
+  }),
 }))
 
-const chartOptions = {
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  animation: prefersReducedMotion() ? (false as const) : undefined,
+  interaction: { mode: 'index' as const, intersect: false },
   plugins: {
     legend: {
       display: true,
-      labels: { color: '#f0f6fc', boxWidth: 12 },
+      labels: { color: theme.value.text, boxWidth: 24, usePointStyle: false },
     },
     tooltip: {
-      backgroundColor: '#161b22',
-      borderColor: 'rgba(88, 166, 255, 0.15)',
+      backgroundColor: theme.value.tooltipBg,
+      borderColor: theme.value.border,
       borderWidth: 1,
-      titleColor: '#f0f6fc',
-      bodyColor: '#8b949e',
+      titleColor: theme.value.text,
+      bodyColor: theme.value.textMuted,
     },
   },
   scales: {
     x: {
-      ticks: { color: '#8b949e', font: { size: 11 } },
+      ticks: { color: theme.value.textMuted, font: { size: 11 }, autoSkip: true, maxTicksLimit: 8 },
       grid: { display: false },
+      border: { color: theme.value.grid },
     },
     y: {
-      ticks: { color: '#8b949e', font: { size: 11 } },
-      grid: { color: 'rgba(88, 166, 255, 0.05)' },
+      title: {
+        display: !!props.yTitle,
+        text: props.yTitle,
+        color: theme.value.textMuted,
+        font: { size: 11 },
+      },
+      ticks: { color: theme.value.textMuted, font: { size: 11 } },
+      grid: { color: theme.value.grid },
+      border: { display: false },
     },
   },
-}
+}))
 </script>
