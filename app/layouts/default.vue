@@ -388,8 +388,8 @@ const navLinks = [
 ]
 
 const aboutItems = [
-  { to: '/about', label: 'The data' },
-  { to: '/track-record', label: 'Results' },
+  { to: '/about', label: 'Data' },
+  { to: '/track-record', label: 'Track Record' },
 ]
 
 const toolsItems = [
