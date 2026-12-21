@@ -90,9 +90,14 @@
           <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
             <div class="glass-card p-4 text-center">
               <p class="text-accent text-2xl font-extrabold">
-                {{ Math.round(detail.trend.score).toLocaleString() }}
+                {{ Math.round(detail.trend.score) }}
               </p>
-              <p class="text-text-muted text-xs">Score</p>
+              <p
+                class="text-text-muted text-xs"
+                title="Emergence score: how strongly a technology is emerging, from 0 to 100"
+              >
+                Emergence score (0-100)
+              </p>
             </div>
             <div class="glass-card p-4 text-center">
               <p class="text-2xl font-extrabold">{{ detail.trend.mentions }}</p>
@@ -108,7 +113,7 @@
                 :class="detail.trend.growth_pct >= 0 ? 'text-success' : 'text-red'"
               >
                 {{ detail.trend.growth_pct >= 0 ? '+' : ''
-                }}{{ Math.round(detail.trend.growth_pct) }}%
+                }}{{ formatGrowth(detail.trend.growth_pct, 0) }}
               </p>
               <p class="text-text-muted text-xs">Growth</p>
             </div>
@@ -127,7 +132,7 @@
             <span>Sources: {{ detail.trend.sources.join(', ') }}</span>
             <span v-if="detail.trend.growth_pct"
               >Growth: {{ detail.trend.growth_pct >= 0 ? '+' : ''
-              }}{{ detail.trend.growth_pct.toFixed(1) }}%</span
+              }}{{ formatGrowth(detail.trend.growth_pct) }}</span
             >
           </div>
 
@@ -146,6 +151,7 @@
 <script setup lang="ts">
 import type { TrendDetail } from '~/types'
 import type { ApiError } from '~/utils/apiError'
+import { formatGrowth } from '~/utils/formatGrowth'
 
 useHead({ title: 'Tech Lookup — TrendByte' })
 

@@ -66,7 +66,9 @@
                   <TechIcon :name="t.name" size="sm" /> {{ t.name }}
                 </NuxtLink>
               </div>
-              <span class="text-text-secondary">{{ Math.round(t.score).toLocaleString() }}</span>
+              <span class="text-text-secondary" title="Emergence score (0-100)">{{
+                Math.round(t.score)
+              }}</span>
             </div>
           </div>
           <p v-else class="text-text-muted text-sm">No trending data yet</p>

@@ -80,9 +80,10 @@
               </th>
               <th
                 class="cursor-pointer px-5 py-3 font-semibold select-none"
+                title="Emergence score: how strongly a technology is emerging, from 0 to 100"
                 @click="toggleSort('score')"
               >
-                Score
+                Emergence score (0-100)
                 <span v-if="sortKey === 'score'" class="text-accent">{{
                   sortDir === 'asc' ? '↑' : '↓'
                 }}</span>
@@ -130,7 +131,7 @@
                 </NuxtLink>
               </td>
               <td class="px-5 py-3">{{ trend.mentions }}</td>
-              <td class="px-5 py-3">{{ Math.round(trend.score).toLocaleString() }}</td>
+              <td class="px-5 py-3">{{ Math.round(trend.score) }}</td>
               <td class="px-5 py-3">
                 <span
                   class="rounded-full px-2 py-0.5 text-xs font-semibold"
@@ -140,7 +141,7 @@
                       : 'bg-warning/20 text-warning'
                   "
                 >
-                  {{ trend.growth_pct >= 0 ? '+' : '' }}{{ trend.growth_pct.toFixed(1) }}%
+                  {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
                 </span>
               </td>
               <td class="text-text-secondary px-5 py-3">{{ trend.sources.join(', ') }}</td>
@@ -179,7 +180,9 @@
               </div>
             </div>
             <div class="text-right">
-              <p class="font-semibold">{{ Math.round(trend.score).toLocaleString() }}</p>
+              <p class="font-semibold" title="Emergence score (0-100)">
+                {{ Math.round(trend.score) }}
+              </p>
               <span
                 class="rounded-full px-2 py-0.5 text-xs font-semibold"
                 :class="
@@ -188,7 +191,7 @@
                     : 'bg-warning/20 text-warning'
                 "
               >
-                {{ trend.growth_pct >= 0 ? '+' : '' }}{{ trend.growth_pct.toFixed(1) }}%
+                {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
               </span>
             </div>
           </NuxtLink>
@@ -199,6 +202,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatGrowth } from '~/utils/formatGrowth'
+
 useHead({ title: 'Trends — TrendByte' })
 
 const search = ref('')
