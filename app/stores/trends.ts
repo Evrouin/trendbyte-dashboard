@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Trend, Stats, Prediction } from '~/types'
+import type { Trend, Stats, Prediction, PredictionsMeta } from '~/types'
 import { apiRequest } from '~/utils/apiRequest'
 import { normalizeApiError, type ApiError } from '~/utils/apiError'
 
@@ -31,6 +31,7 @@ const keys = {
   trends: (days: number, limit: number) => `trends-${days}-${limit}`,
   stats: () => 'stats',
   predictions: (limit: number) => `predictions-${limit}`,
+  predictionsMeta: (limit: number) => `predictions-meta-${limit}`,
   news: (params: Record<string, string | number>) => `news-${JSON.stringify(params)}`,
 }
 
@@ -58,6 +59,14 @@ export const useTrendsStore = defineStore('trends', {
       (state) =>
       (limit = 10) =>
         (state.cache[keys.predictions(limit)] as Prediction[] | undefined) ?? [],
+    /** `base_rate` and `as_of` from the last predictions response. */
+    getPredictionsMeta:
+      (state) =>
+      (limit = 10): PredictionsMeta =>
+        (state.cache[keys.predictionsMeta(limit)] as PredictionsMeta | undefined) ?? {
+          base_rate: null,
+          as_of: null,
+        },
     getNews:
       (state) =>
       (params: Record<string, string | number> = { limit: 50 }) =>
@@ -130,10 +139,19 @@ export const useTrendsStore = defineStore('trends', {
     },
 
     async fetchPredictions(limit = 10, force = false) {
-      const data = await this.load<{ predictions: Prediction[] }, Prediction[]>(
+      const data = await this.load<
+        { predictions: Prediction[]; base_rate?: number | null; as_of?: string | null },
+        Prediction[]
+      >(
         keys.predictions(limit),
         '/api/predictions',
-        (r) => r.predictions ?? [],
+        (r) => {
+          this.cache[keys.predictionsMeta(limit)] = {
+            base_rate: r.base_rate ?? null,
+            as_of: r.as_of ?? null,
+          } satisfies PredictionsMeta
+          return r.predictions ?? []
+        },
         { limit },
         force,
       )

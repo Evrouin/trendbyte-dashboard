@@ -92,4 +92,27 @@ describe('useTrendsStore fetching', () => {
     await store.fetchNews({ limit: 5 }, true)
     expect(apiRequest).toHaveBeenCalledTimes(2)
   })
+
+  it('keeps base_rate and as_of next to the predictions', async () => {
+    apiRequest.mockResolvedValue({
+      predictions: [{ name: 'PyTorch', confidence: 0.3 }],
+      base_rate: 0.095,
+      as_of: '2026-12-20T18:22:26Z',
+    })
+    const store = useTrendsStore()
+    await store.fetchPredictions(5)
+    expect(store.getPredictions(5)).toHaveLength(1)
+    expect(store.getPredictionsMeta(5)).toEqual({
+      base_rate: 0.095,
+      as_of: '2026-12-20T18:22:26Z',
+    })
+  })
+
+  it('returns null meta before predictions load or in rule mode', async () => {
+    const store = useTrendsStore()
+    expect(store.getPredictionsMeta(5)).toEqual({ base_rate: null, as_of: null })
+    apiRequest.mockResolvedValue({ predictions: [] })
+    await store.fetchPredictions(5)
+    expect(store.getPredictionsMeta(5)).toEqual({ base_rate: null, as_of: null })
+  })
 })
