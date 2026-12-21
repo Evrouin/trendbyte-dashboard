@@ -1,494 +1,265 @@
 <template>
   <div>
-    <section class="mb-8">
-      <h1 class="text-3xl font-extrabold">Dashboard</h1>
-      <p class="text-text-secondary mt-1">
-        Tech trend intelligence overview
-        <ClientOnly>
-          <span v-if="stats?.last_run" class="text-text-muted ml-2 text-xs">
-            · Updated {{ formatRelative(stats.last_run) }}
-          </span>
-        </ClientOnly>
-      </p>
-    </section>
+    <PageHeader
+      title="Overview"
+      lead="What is emerging this week, how sure we are, and where the data comes from."
+    >
+      <template v-if="dataThrough" #meta>{{ dataThrough }}</template>
+    </PageHeader>
 
-    <!-- Daily Signal Drop -->
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">Daily Signal Drop</h2>
-      <LoadingRegion
-        :loading="dailyLoading"
-        :refreshing="dailyRefreshing"
-        :error="dailyError"
-        :empty="!dailyRaw"
-        empty-message="No daily signal yet. Check back soon."
-        @retry="retryDaily"
-      >
-        <template #skeleton>
-          <div class="glass-card border-accent/30 animate-pulse border p-8" aria-hidden="true">
-            <div class="bg-surface-hover mb-3 h-4 w-32 rounded" />
-            <div class="bg-surface-hover mb-4 h-8 w-3/4 rounded" />
-            <div class="bg-surface-hover mb-4 h-10 w-24 rounded" />
-            <div class="bg-surface-hover h-4 w-2/3 rounded" />
-          </div>
-        </template>
-        <NuxtLink
-          :to="trendPath(daily.trend_name)"
-          class="glass-card border-accent/30 hover:border-accent/50 relative block overflow-hidden border p-8 transition"
+    <LoadingRegion
+      :loading="statsLoading"
+      :refreshing="statsRefreshing"
+      :error="statsError"
+      :empty="!stats"
+      empty-message="No stats available yet."
+      @retry="retryCore"
+    >
+      <template #skeleton><Skeleton h="h-16" /></template>
+      <StatStrip class="mb-12" data-test="facts">
+        <Stat
+          label="Mentions collected"
+          :value="formatCount(stats?.total_mentions)"
+          caption="All time"
+        />
+        <Stat label="Technologies tracked" :value="formatCount(stats?.total_trends)" />
+        <Stat label="Predictions made" :value="formatCount(stats?.total_predictions)" />
+        <Stat label="Data sources" :value="formatCount(stats?.active_sources?.length)" />
+      </StatStrip>
+    </LoadingRegion>
+
+    <div class="space-y-14">
+      <DocSection id="today" title="Today">
+        <LoadingRegion
+          :loading="dailyLoading"
+          :refreshing="dailyRefreshing"
+          :error="dailyError"
+          :empty="!dailyRaw?.headline"
+          empty-message="No signal for today yet."
+          @retry="retryDaily"
         >
-          <p class="text-text-secondary mb-2 text-sm font-medium tracking-wide uppercase">
-            Today's Signal
-          </p>
-          <h3 class="text-2xl font-extrabold md:text-3xl">{{ daily.headline }}</h3>
-          <div class="mt-4 flex items-baseline gap-3">
-            <span class="text-accent text-4xl font-extrabold">{{ daily.stat?.value }}</span>
-            <span class="text-text-secondary text-sm">{{ daily.stat?.label }}</span>
-            <span
-              v-if="daily.stat?.delta"
-              class="bg-success/20 text-success rounded-full px-2 py-0.5 text-xs font-semibold"
-            >
-              Score {{ Number(daily.stat.delta).toLocaleString() }}
-            </span>
-          </div>
-          <p class="text-text-muted mt-4 text-xs md:text-sm">{{ daily.takeaway }}</p>
-          <span
-            v-if="daily.source_badge"
-            class="bg-surface-hover text-text-secondary mt-4 inline-block rounded-full px-3 py-1 text-xs md:absolute md:right-4 md:bottom-4 md:mt-0"
-          >
-            {{ daily.source_badge }}
-          </span>
-        </NuxtLink>
-      </LoadingRegion>
-    </section>
-
-    <!-- Weekly Recap -->
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">Weekly Recap</h2>
-      <LoadingRegion
-        :loading="weeklyLoading"
-        :refreshing="weeklyRefreshing"
-        :error="weeklyError"
-        :empty="!weeklyRaw"
-        empty-message="No weekly recap yet."
-        @retry="retryWeekly"
-      >
-        <template #skeleton>
-          <div class="grid grid-cols-1 gap-4 min-[375px]:grid-cols-2 md:grid-cols-4">
-            <SkeletonCard v-for="n in 4" :key="n" />
-          </div>
-        </template>
-        <div class="grid grid-cols-1 gap-4 min-[375px]:grid-cols-2 md:grid-cols-4">
-          <NuxtLink
-            :to="trendPath(weekly.most_discussed?.name || '')"
-            class="glass-card tooltip hover:border-accent/30 min-w-0 cursor-pointer p-4 transition"
-            data-tooltip="Most mentioned tech this week"
-          >
-            <p class="text-text-secondary text-xs font-medium">Most Discussed</p>
-            <p class="mt-1 flex items-center gap-1.5 truncate text-lg font-bold">
-              <TechIcon :name="weekly.most_discussed?.name || ''" size="sm" />
-              {{ weekly.most_discussed?.name }}
-            </p>
-            <p class="text-text-muted text-xs">
-              {{ formatMentions(weekly.most_discussed?.mentions) }} mentions
-            </p>
-          </NuxtLink>
-          <NuxtLink
-            :to="trendPath(weekly.rising_tool?.name || '')"
-            class="glass-card tooltip hover:border-accent/30 min-w-0 cursor-pointer p-4 transition"
-            data-tooltip="Emerging tech with fastest growth"
-          >
-            <p class="text-text-secondary text-xs font-medium">Rising Tool</p>
-            <p class="mt-1 flex items-center gap-1.5 truncate text-lg font-bold">
-              <TechIcon :name="weekly.rising_tool?.name || ''" size="sm" />
-              {{ weekly.rising_tool?.name }}
-            </p>
-            <p class="text-success text-xs">{{ signedGrowth(weekly.rising_tool?.growth_pct) }}</p>
-          </NuxtLink>
-          <NuxtLink
-            :to="trendPath(weekly.community_vibe?.top_positive || '')"
-            class="glass-card tooltip hover:border-accent/30 min-w-0 cursor-pointer p-4 transition"
-            data-tooltip="Overall community sentiment this week"
-          >
-            <p class="text-text-secondary text-xs font-medium">Community Vibe</p>
-            <div class="mt-1 flex items-center gap-1.5">
-              <TechIcon :name="weekly.community_vibe?.top_positive || ''" size="sm" />
-              <span class="truncate text-sm font-bold">{{
-                weekly.community_vibe?.top_positive
-              }}</span>
-            </div>
-            <div
-              class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gradient-to-r from-red-500 via-yellow-400 to-green-500"
-            >
-              <div
-                class="h-full w-1.5 rounded-full bg-white shadow"
-                :style="{
-                  marginLeft: `${(((weekly.community_vibe?.average_sentiment || 0) + 1) / 2) * 100}%`,
-                }"
-              />
-            </div>
-            <p class="text-text-muted mt-1 text-[10px]">
-              {{ formatVibe(weekly.community_vibe?.average_sentiment) }}
-            </p>
-          </NuxtLink>
-          <NuxtLink
-            v-if="weekly.faded?.name"
-            :to="trendPath(weekly.faded.name)"
-            class="glass-card tooltip hover:border-accent/30 min-w-0 cursor-pointer p-4 transition"
-            data-tooltip="Tech losing momentum this week"
-          >
-            <p class="text-text-secondary text-xs font-medium">Faded</p>
-            <p class="mt-1 flex items-center gap-1.5 truncate text-lg font-bold">
-              <TechIcon :name="weekly.faded.name" size="sm" /> {{ weekly.faded.name }}
-            </p>
-            <p class="text-red text-xs">{{ signedGrowth(weekly.faded.growth_pct) }}</p>
-          </NuxtLink>
-          <div
-            v-else
-            class="glass-card tooltip min-w-0 p-4"
-            data-tooltip="Tech losing momentum this week"
-          >
-            <p class="text-text-secondary text-xs font-medium">Faded</p>
-            <p class="text-text-muted mt-1 text-sm">None this week</p>
-          </div>
-        </div>
-      </LoadingRegion>
-    </section>
-
-    <!-- Monthly Pulse -->
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">Monthly Pulse</h2>
-      <LoadingRegion
-        :loading="monthlyLoading"
-        :refreshing="monthlyRefreshing"
-        :error="monthlyError"
-        :empty="!monthly?.big_mover?.name"
-        empty-message="No monthly pulse yet."
-        @retry="retryMonthly"
-      >
-        <template #skeleton>
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <SkeletonCard v-for="n in 3" :key="n" padding="p-5" />
-          </div>
-        </template>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <NuxtLink
-            :to="trendPath(monthly.big_mover.name)"
-            class="glass-card hover:border-accent/30 p-5 transition"
-          >
-            <p class="text-text-secondary text-xs font-medium">Big Mover</p>
-            <p class="mt-1 flex items-center gap-1.5 text-lg font-bold">
-              <TechIcon :name="monthly.big_mover.name" size="sm" />
-              {{ monthly.big_mover.name }}
-            </p>
-            <p
-              class="text-xs"
-              :class="monthly.big_mover.rank_change < 0 ? 'text-red' : 'text-success'"
-            >
-              {{ formatRankChange(monthly.big_mover.rank_change) }}
-            </p>
-          </NuxtLink>
-          <div class="glass-card p-5">
-            <p class="text-text-secondary text-xs font-medium">Sustained Hype</p>
-            <div class="mt-1 flex flex-wrap gap-1.5">
+          <template #skeleton><SkeletonCard :lines="3" padding="p-5" /></template>
+          <div class="doc-callout" data-test="today">
+            <p class="text-text text-lg font-semibold">
               <NuxtLink
-                v-for="t in (monthly.sustained_hype || []).slice(0, 4)"
-                :key="t.name"
-                :to="trendPath(t.name)"
-                class="border-border hover:border-accent flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition"
+                v-if="daily.trend_name"
+                :to="trendPath(daily.trend_name)"
+                class="hover:text-accent hover:underline"
               >
-                <TechIcon :name="t.name" size="sm" /> {{ t.name }}
+                {{ daily.headline }}
               </NuxtLink>
-            </div>
-          </div>
-          <NuxtLink
-            v-if="monthly.under_radar?.name"
-            :to="trendPath(monthly.under_radar.name)"
-            class="glass-card hover:border-accent/30 p-5 transition"
-          >
-            <p class="text-text-secondary text-xs font-medium">Under the Radar</p>
-            <p class="mt-1 flex items-center gap-1.5 text-lg font-bold">
-              <TechIcon :name="monthly.under_radar.name" size="sm" />
-              {{ monthly.under_radar.name }}
+              <template v-else>{{ daily.headline }}</template>
             </p>
-          </NuxtLink>
-          <div v-else class="glass-card p-5">
-            <p class="text-text-secondary text-xs font-medium">Under the Radar</p>
-            <p class="text-text-muted mt-1 text-sm">None detected</p>
+            <p v-if="daily.stat?.value" class="text-text mt-2 tabular-nums">
+              <span class="text-2xl font-semibold">{{ daily.stat.value }}</span>
+              <span class="text-text-secondary ml-2 text-sm">{{ daily.stat.label }}</span>
+            </p>
+            <p v-if="daily.takeaway" class="text-text-secondary mt-2 max-w-prose text-sm">
+              {{ daily.takeaway }}
+            </p>
+            <p v-if="daily.source_badge" class="text-text-muted mt-2 text-xs">
+              Source: {{ daily.source_badge }}
+            </p>
           </div>
-        </div>
-      </LoadingRegion>
-    </section>
+        </LoadingRegion>
+      </DocSection>
 
-    <!-- Stats row -->
-    <section class="mb-10">
-      <LoadingRegion
-        :loading="statsLoading"
-        :refreshing="statsRefreshing"
-        :error="statsError"
-        :empty="!stats"
-        empty-message="No stats available yet."
-        @retry="retryCore"
-      >
-        <template #skeleton>
-          <div class="grid grid-cols-1 gap-4 min-[375px]:grid-cols-2 md:grid-cols-4">
-            <Skeleton v-for="n in 4" :key="n" h="h-24" />
-          </div>
+      <DocSection id="top" title="Top trends this week">
+        <template #actions>
+          <NuxtLink to="/trends" class="text-accent hover:underline">See all trends</NuxtLink>
         </template>
-        <div class="grid grid-cols-1 gap-4 min-[375px]:grid-cols-2 md:grid-cols-4">
-          <NuxtLink
-            to="/news"
-            class="glass-card tooltip hover:bg-surface-hover p-6 transition"
-            data-tooltip="Total collected data points"
+        <LoadingRegion
+          :loading="trendsLoading"
+          :refreshing="trendsRefreshing"
+          :error="trendsError"
+          :empty="!topRows.length"
+          empty-message="No trends yet."
+          @retry="retryCore"
+        >
+          <template #skeleton><SkeletonTable :rows="5" :cols="5" /></template>
+          <DataTable
+            :columns="topColumns"
+            :rows="topRows"
+            row-key="name"
+            caption="Emergence score is 0 to 100. Growth is week over week, capped at ±999%."
+            aria-label="Top trends this week"
           >
-            <p class="text-3xl font-extrabold">
-              <AnimatedCounter :value="stats?.total_mentions ?? 0" />
-            </p>
-            <p class="text-text-secondary mt-1 text-sm">Mentions</p>
-          </NuxtLink>
-          <NuxtLink
-            to="/trends"
-            class="glass-card tooltip hover:bg-surface-hover p-6 transition"
-            data-tooltip="Unique technologies tracked"
-          >
-            <p class="text-3xl font-extrabold">
-              <AnimatedCounter :value="stats?.total_trends ?? 0" />
-            </p>
-            <p class="text-text-secondary mt-1 text-sm">Trends</p>
-          </NuxtLink>
-          <NuxtLink
-            to="/predictions"
-            class="glass-card tooltip hover:bg-surface-hover p-6 transition"
-            data-tooltip="ML rising star predictions"
-          >
-            <p class="text-3xl font-extrabold">
-              <AnimatedCounter :value="stats?.total_predictions ?? 0" />
-            </p>
-            <p class="text-text-secondary mt-1 text-sm">Predictions</p>
-          </NuxtLink>
-          <NuxtLink
-            to="/news"
-            class="glass-card tooltip hover:bg-surface-hover p-6 transition"
-            data-tooltip="Active data sources"
-          >
-            <p class="text-3xl font-extrabold">
-              <AnimatedCounter :value="stats?.active_sources?.length ?? 0" />
-            </p>
-            <p class="text-text-secondary mt-1 text-sm">Sources</p>
-          </NuxtLink>
-        </div>
-      </LoadingRegion>
-    </section>
-
-    <!-- Trend Scores Chart -->
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold" title="Emergence score (0-100)">Trend Scores</h2>
-      <LoadingRegion
-        :loading="trendsLoading"
-        :refreshing="trendsRefreshing"
-        :empty="!trendsList.length"
-        @retry="retryCore"
-      >
-        <template #skeleton><SkeletonChart height="300px" /></template>
-        <template #empty>
-          <div v-if="!trendsError" class="glass-card text-text-muted p-8 text-center text-sm">
-            No trend scores yet.
-          </div>
-        </template>
-        <ClientOnly>
-          <div class="glass-card p-6" style="height: 300px">
-            <BarChart
-              :labels="trendsList.map((t) => t.name)"
-              :values="trendsList.map((t) => Math.round(t.score))"
-            />
-          </div>
-          <template #fallback><SkeletonChart height="300px" /></template>
-        </ClientOnly>
-      </LoadingRegion>
-    </section>
-
-    <!-- Top Trends table -->
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">Top Trends</h2>
-      <LoadingRegion
-        :loading="trendsLoading"
-        :refreshing="trendsRefreshing"
-        :error="trendsError"
-        :empty="!trendsList.length"
-        empty-message="No trends yet."
-        @retry="retryCore"
-      >
-        <template #skeleton><SkeletonTable :rows="5" :cols="5" /></template>
-        <div class="glass-card overflow-hidden">
-          <table class="hidden w-full text-left text-sm md:table">
-            <thead class="border-border text-text-secondary border-b">
-              <tr>
-                <th class="px-5 py-3"></th>
-                <th class="px-5 py-3 font-semibold">Name</th>
-                <th class="px-5 py-3 font-semibold">Mentions</th>
-                <th
-                  class="px-5 py-3 font-semibold"
-                  title="Emergence score: how strongly a technology is emerging, from 0 to 100"
+            <template #cell-name="{ row }">
+              <span class="inline-flex items-center gap-2">
+                <TechIcon :name="row.name as string" size="sm" />
+                <NuxtLink
+                  :to="trendPath(row.name as string)"
+                  class="text-text hover:text-accent font-medium hover:underline"
                 >
-                  Emergence score (0-100)
-                </th>
-                <th class="px-5 py-3 font-semibold">Growth</th>
-                <th class="px-5 py-3 font-semibold">Sources</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(trend, i) in trendsList.slice(0, 5)"
-                :key="trend.name"
-                class="border-border-subtle hover:bg-surface-hover border-b transition last:border-0"
-              >
-                <td class="px-5 py-3">
-                  <span
-                    class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
-                    :class="
-                      i === 0
-                        ? 'bg-yellow-500/20 text-yellow-500'
-                        : i === 1
-                          ? 'bg-gray-300/20 text-gray-300'
-                          : i === 2
-                            ? 'bg-orange-400/20 text-orange-400'
-                            : 'bg-surface-hover text-text-muted'
-                    "
-                    >{{ i + 1 }}</span
-                  >
-                </td>
-                <td class="px-5 py-3 font-bold">
-                  <NuxtLink :to="trendPath(trend.name)" class="text-accent hover:underline">
-                    <TechIcon :name="trend.name" size="sm" /> {{ trend.name }}
-                  </NuxtLink>
-                </td>
-                <td class="px-5 py-3">{{ formatMentions(trend.mentions) }}</td>
-                <td class="px-5 py-3">{{ Math.round(trend.score) }}</td>
-                <td class="px-5 py-3">
-                  <span
-                    class="rounded-full px-2 py-0.5 text-xs font-semibold"
-                    :class="
-                      trend.growth_pct >= 0
-                        ? 'bg-success/20 text-success'
-                        : 'bg-warning/20 text-warning'
-                    "
-                  >
-                    {{ signedGrowth(trend.growth_pct) }}
-                  </span>
-                </td>
-                <td class="text-text-secondary px-5 py-3">{{ trend.sources.join(', ') }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="grid gap-3 p-4 md:hidden">
-            <NuxtLink
-              v-for="(trend, i) in trendsList.slice(0, 5)"
-              :key="trend.name"
-              :to="trendPath(trend.name)"
-              class="glass-card flex items-center justify-between p-4"
-            >
-              <div class="flex items-center gap-3">
+                  {{ row.name }}
+                </NuxtLink>
+              </span>
+            </template>
+            <template #cell-score="{ row }">
+              <span class="inline-flex items-center justify-end gap-3">
                 <span
-                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                  :class="
-                    i === 0
-                      ? 'bg-yellow-500/20 text-yellow-500'
-                      : i === 1
-                        ? 'bg-gray-300/20 text-gray-300'
-                        : i === 2
-                          ? 'bg-orange-400/20 text-orange-400'
-                          : 'bg-surface-hover text-text-muted'
-                  "
-                  >{{ i + 1 }}</span
+                  class="bg-surface-hover hidden h-1.5 w-16 overflow-hidden rounded-sm sm:inline-block"
+                  aria-hidden="true"
                 >
-                <div>
-                  <p class="text-accent flex items-center gap-1.5 font-bold">
-                    <TechIcon :name="trend.name" size="sm" /> {{ trend.name }}
-                  </p>
-                  <p class="text-text-secondary text-xs">
-                    {{ formatMentions(trend.mentions) }} mentions · {{ trend.sources.join(', ') }}
-                  </p>
-                </div>
-              </div>
-              <div class="text-right">
-                <p class="font-semibold" title="Emergence score (0-100)">
-                  {{ Math.round(trend.score) }}
-                </p>
-                <span
-                  class="rounded-full px-2 py-0.5 text-xs font-semibold"
-                  :class="
-                    trend.growth_pct >= 0
-                      ? 'bg-success/20 text-success'
-                      : 'bg-warning/20 text-warning'
-                  "
-                >
-                  {{ signedGrowth(trend.growth_pct) }}
+                  <span
+                    class="bg-accent-dim block h-full"
+                    :style="{ width: `${Math.min(100, Math.max(0, row.score as number))}%` }"
+                  />
                 </span>
-              </div>
-            </NuxtLink>
-          </div>
+                <span>{{ formatScore(row.score as number) }}</span>
+              </span>
+            </template>
+            <template #cell-growth_pct="{ row }"
+              ><Delta :value="row.growth_pct as number"
+            /></template>
+            <template #cell-mentions="{ row }">{{
+              formatMentions(row.mentions as number)
+            }}</template>
+            <template #cell-sources="{ row }">
+              <span class="text-text-secondary">{{ (row.sources as string[]).join(', ') }}</span>
+            </template>
+          </DataTable>
+        </LoadingRegion>
+      </DocSection>
 
-          <div class="border-border border-t px-5 py-3 text-center">
-            <NuxtLink to="/trends" class="text-accent text-sm font-medium hover:underline">
-              See all trends →
-            </NuxtLink>
-          </div>
-        </div>
-      </LoadingRegion>
-    </section>
+      <DocSection id="rising" title="Rising stars">
+        <template #actions>
+          <NuxtLink to="/predictions" class="text-accent hover:underline"
+            >See all predictions</NuxtLink
+          >
+        </template>
+        <p v-if="evidence" class="text-text-secondary mb-4 text-sm" data-test="evidence">
+          Track record of <span class="font-mono text-xs">{{ evidence.model }}</span
+          >: {{ evidence.text }}.
+          <NuxtLink to="/track-record" class="text-accent hover:underline"
+            >Full track record</NuxtLink
+          >
+          <template v-if="evidence.small">
+            Small sample: treat these figures as provisional.</template
+          >
+        </p>
+        <LoadingRegion
+          :loading="risingLoading"
+          :refreshing="risingRefreshing"
+          :error="risingError"
+          :empty="!risingList.length"
+          empty-message="No rising stars detected yet."
+          @retry="retryRising"
+        >
+          <template #skeleton><SkeletonTable :rows="5" :cols="3" /></template>
+          <PredictionsTable :predictions="risingList" :base-rate="risingMeta.base_rate" compact />
+          <p v-if="risingAsOf" class="text-text-muted mt-2 text-xs">
+            Predictions from {{ risingAsOf }} UTC
+          </p>
+        </LoadingRegion>
+      </DocSection>
 
-    <!-- Rising Stars -->
-    <section>
-      <h2 class="mb-1 text-xl font-bold">Rising Stars</h2>
-      <p v-if="risingAsOf" class="text-text-muted mb-4 text-xs">
-        Predictions from {{ risingAsOf }}
-      </p>
-      <div v-else class="mb-4" />
-      <LoadingRegion
-        :loading="risingLoading"
-        :refreshing="risingRefreshing"
-        :error="risingError"
-        :empty="!risingStars.length"
-        empty-message="No rising stars detected yet."
-        @retry="retryRising"
-      >
-        <template #skeleton><SkeletonTable :rows="5" :cols="3" /></template>
-        <div class="glass-card overflow-hidden">
-          <PredictionCard
-            v-for="r in risingStars"
-            :key="`${r.prediction.name}-${r.prediction.predicted_at}`"
-            :prediction="r.prediction"
-            :strength="r.strength"
-            :base-rate="risingMeta.base_rate"
-            variant="row"
-          />
-          <div class="border-border border-t px-5 py-3 text-center">
-            <NuxtLink to="/predictions" class="text-accent text-sm font-medium hover:underline">
-              See all predictions →
-            </NuxtLink>
-          </div>
+      <DocSection id="highlights" title="This week and this month">
+        <div class="grid gap-x-12 gap-y-10 md:grid-cols-2">
+          <section aria-labelledby="week-h">
+            <h3 id="week-h" class="text-text mb-2 text-base font-semibold">This week</h3>
+            <LoadingRegion
+              :loading="weeklyLoading"
+              :refreshing="weeklyRefreshing"
+              :error="weeklyError"
+              :empty="!weeklyRows.length"
+              empty-message="No weekly recap yet."
+              @retry="retryWeekly"
+            >
+              <template #skeleton><SkeletonList :rows="4" /></template>
+              <dl class="text-sm" data-test="weekly">
+                <div
+                  v-for="r in weeklyRows"
+                  :key="r.key"
+                  class="border-border-subtle flex flex-col gap-0.5 border-b py-2 first:border-t sm:flex-row sm:gap-6"
+                >
+                  <dt class="text-text-secondary sm:w-40 sm:shrink-0">{{ r.label }}</dt>
+                  <dd class="m-0">
+                    <span v-if="r.detail && r.name" class="text-text-secondary"
+                      >{{ r.detail }}
+                    </span>
+                    <NuxtLink
+                      v-if="r.name"
+                      :to="trendPath(r.name)"
+                      class="text-text hover:text-accent font-medium hover:underline"
+                    >
+                      {{ r.name }}
+                    </NuxtLink>
+                    <span v-if="r.detail && !r.name" class="text-text">{{ r.detail }}</span>
+                  </dd>
+                </div>
+              </dl>
+            </LoadingRegion>
+          </section>
+
+          <section aria-labelledby="month-h">
+            <h3 id="month-h" class="text-text mb-2 text-base font-semibold">This month</h3>
+            <LoadingRegion
+              :loading="monthlyLoading"
+              :refreshing="monthlyRefreshing"
+              :error="monthlyError"
+              :empty="!monthlyRows.length && !hype.length"
+              empty-message="No monthly pulse yet."
+              @retry="retryMonthly"
+            >
+              <template #skeleton><SkeletonList :rows="3" /></template>
+              <dl class="text-sm" data-test="monthly">
+                <div
+                  v-for="r in monthlyRows"
+                  :key="r.key"
+                  class="border-border-subtle flex flex-col gap-0.5 border-b py-2 first:border-t sm:flex-row sm:gap-6"
+                >
+                  <dt class="text-text-secondary sm:w-40 sm:shrink-0">{{ r.label }}</dt>
+                  <dd class="m-0">
+                    <NuxtLink
+                      :to="trendPath(r.name as string)"
+                      class="text-text hover:text-accent font-medium hover:underline"
+                    >
+                      {{ r.name }}
+                    </NuxtLink>
+                    <span v-if="r.detail" class="text-text-secondary"> {{ r.detail }}</span>
+                  </dd>
+                </div>
+                <div
+                  v-if="hype.length"
+                  class="border-border-subtle flex flex-col gap-0.5 border-b py-2 first:border-t sm:flex-row sm:gap-6"
+                >
+                  <dt class="text-text-secondary sm:w-40 sm:shrink-0">Sustained interest</dt>
+                  <dd class="m-0">
+                    <template v-for="(n, i) in hype" :key="n">
+                      <NuxtLink
+                        :to="trendPath(n)"
+                        class="text-text hover:text-accent hover:underline"
+                      >
+                        {{ n }}
+                      </NuxtLink>
+                      <span v-if="i < hype.length - 1">, </span>
+                    </template>
+                  </dd>
+                </div>
+              </dl>
+            </LoadingRegion>
+          </section>
         </div>
-      </LoadingRegion>
-    </section>
+      </DocSection>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { formatMentions, formatRankChange, formatVibe, signedGrowth } from '~/utils/overviewFormat'
-import { withStrength, formatAsOf } from '~/utils/predictionStrength'
+import type { DataTableColumn } from '~/components/DataTable.vue'
+import type { TrackRecordResponse } from '~/types'
+import { formatCount, formatDateUTC, formatScore } from '~/utils/formatTrend'
+import { formatMentions } from '~/utils/overviewFormat'
+import { monthlyHighlights, sustainedHype, weeklyHighlights } from '~/utils/overviewHighlights'
+import { evidenceFor } from '~/utils/predictionsTable'
+import { formatAsOf } from '~/utils/predictionStrength'
+import { trendPath } from '~/utils/trendPath'
 import { useTrendsStore, trendsKeys } from '~/stores/trends'
 
-useHead({ title: 'Dashboard — TrendByte' })
+useHead({ title: 'Overview — TrendByte' })
 
 const REFRESH_INTERVAL = 5 * 60 * 1000
-
-const formatRelative = (date: string) => {
-  const diff = Date.now() - new Date(date).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
-}
 
 const store = useTrendsStore()
 const { show: showToast, error: showError } = useToast()
@@ -524,13 +295,42 @@ const monthly = computed(() => monthlyRaw.value ?? ({} as Content))
 const RISING_LIMIT = 5
 const risingKey = trendsKeys.predictions(RISING_LIMIT)
 const risingList = computed(() => store.getPredictions(RISING_LIMIT))
-const risingStars = computed(() => withStrength(risingList.value))
 const risingMeta = computed(() => store.getPredictionsMeta(RISING_LIMIT))
 const risingAsOf = computed(() => formatAsOf(risingMeta.value.as_of))
 const risingError = computed(() => store.errorFor(risingKey))
 const risingLoading = computed(() => !risingList.value.length && !risingError.value)
 const risingRefreshing = computed(() => risingList.value.length > 0 && store.isLoading(risingKey))
 const retryRising = () => store.fetchPredictions(RISING_LIMIT, true)
+
+const { data: record } = useApiRequest<TrackRecordResponse>('track-record', '/api/track-record', {
+  params: { days: 90 },
+})
+const evidence = computed(() =>
+  evidenceFor(record.value, risingList.value[0]?.model_version ?? null),
+)
+
+const weeklyRows = computed(() => weeklyHighlights(weekly.value))
+const monthlyRows = computed(() => monthlyHighlights(monthly.value))
+const hype = computed(() => sustainedHype(monthly.value))
+
+const topRows = computed(() => trendsList.value.map((t) => ({ ...t })) as Record<string, unknown>[])
+const topColumns: DataTableColumn[] = [
+  { key: 'name', label: 'Technology' },
+  { key: 'score', label: 'Score (0-100)', numeric: true },
+  { key: 'growth_pct', label: 'Growth', numeric: true },
+  { key: 'mentions', label: 'Mentions', numeric: true, hideBelow: 'sm' },
+  { key: 'sources', label: 'Sources', hideBelow: 'md' },
+]
+
+const dataThrough = computed(() => {
+  const s = stats.value
+  if (!s) return ''
+  const parts = []
+  if (s.last_run) parts.push(`Data through ${formatDateUTC(s.last_run)} UTC`)
+  parts.push(`${formatCount(s.total_trends)} technologies`)
+  parts.push(`${formatCount(s.active_sources?.length)} sources`)
+  return parts.join(' · ')
+})
 
 // Store-backed data. Loaded on the client after mount so a cold API never blocks rendering.
 const stats = computed(() => store.stats)
