@@ -8,7 +8,10 @@ import {
   queryList,
 } from '../app/composables/useQueryState'
 
-const route = reactive<{ query: Record<string, string | string[]> }>({ query: {} })
+const route = reactive<{ query: Record<string, string | string[]>; hash: string }>({
+  query: {},
+  hash: '',
+})
 const replace = vi.fn(async ({ query }: { query: Record<string, string> }) => {
   route.query = { ...query }
 })
@@ -52,10 +55,10 @@ describe('useQueryState', () => {
     const q = useQueryState('q', queryString())
     q.value = 'vue'
     await tick()
-    expect(replace).toHaveBeenCalledWith({ query: { q: 'vue' } })
+    expect(replace).toHaveBeenCalledWith({ query: { q: 'vue' }, hash: undefined })
     q.value = ''
     await tick()
-    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    expect(replace).toHaveBeenLastCalledWith({ query: {}, hash: undefined })
   })
 
   it('does not loop: a URL change that matches the state writes nothing', async () => {
@@ -66,12 +69,21 @@ describe('useQueryState', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it('keeps the URL hash when the query changes', async () => {
+    route.hash = '#history'
+    const q = useQueryState('q', queryString())
+    q.value = 'rust'
+    await tick()
+    expect(replace).toHaveBeenCalledWith({ query: { q: 'rust' }, hash: '#history' })
+    route.hash = ''
+  })
+
   it('keeps other query keys', async () => {
     route.query = { days: '14' }
     const q = useQueryState('q', queryString())
     q.value = 'rust'
     await tick()
-    expect(replace).toHaveBeenCalledWith({ query: { days: '14', q: 'rust' } })
+    expect(replace).toHaveBeenCalledWith({ query: { days: '14', q: 'rust' }, hash: undefined })
   })
 
   it('round-trips a list', async () => {

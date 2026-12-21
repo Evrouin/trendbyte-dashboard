@@ -67,8 +67,8 @@ const pending: Record<string, string | undefined> = {}
 let flushScheduled = false
 
 function queueWrite(
-  route: { query: Record<string, unknown> },
-  router: { replace: (to: { query: Record<string, unknown> }) => unknown },
+  route: { query: Record<string, unknown>; hash?: string },
+  router: { replace: (to: { query: Record<string, unknown>; hash?: string }) => unknown },
   key: string,
   text: string | undefined,
 ) {
@@ -83,7 +83,8 @@ function queueWrite(
       else query[k] = v
       delete pending[k]
     }
-    router.replace({ query })
+    // Keep the hash, or a jump to #history would scroll back to the top when the query changes.
+    router.replace({ query, hash: route.hash || undefined })
   })
 }
 
