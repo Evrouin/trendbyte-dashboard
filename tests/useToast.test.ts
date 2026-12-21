@@ -37,4 +37,23 @@ describe('useToast', () => {
     error('boom')
     expect(variant.value).toBe('error')
   })
+
+  it('shows an action and clears it with the message', () => {
+    const { showWithAction, action, message, dismiss } = useToast()
+    const handler = vi.fn()
+    showWithAction('Removed X', { label: 'Undo', handler }, 1000)
+    expect(action.value?.label).toBe('Undo')
+    action.value?.handler()
+    expect(handler).toHaveBeenCalled()
+    dismiss()
+    expect(message.value).toBeNull()
+    expect(action.value).toBeNull()
+  })
+
+  it('a plain toast after an action toast has no action', () => {
+    const { showWithAction, show, action } = useToast()
+    showWithAction('Removed X', { label: 'Undo', handler: () => {} })
+    show('hi')
+    expect(action.value).toBeNull()
+  })
 })
