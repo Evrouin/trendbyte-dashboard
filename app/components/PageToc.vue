@@ -1,7 +1,7 @@
 <template>
   <nav aria-label="On this page" class="mb-8 lg:mb-0">
     <ul
-      class="text-text-secondary flex flex-wrap gap-x-4 gap-y-1 text-sm lg:sticky lg:top-24 lg:flex-col lg:gap-y-0.5"
+      class="text-text-secondary flex flex-wrap gap-x-4 gap-y-1 text-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:gap-y-0.5 lg:overflow-y-auto"
     >
       <li v-for="item in items" :key="item.id">
         <a
