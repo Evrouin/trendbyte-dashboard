@@ -132,7 +132,7 @@
               :key="`${r.name}-${r.model_version}-${r.predicted_at}-${i}`"
               data-test="recent"
             >
-              <td>
+              <td class="!align-middle">
                 <span class="inline-flex items-center gap-2">
                   <TechIcon :name="r.name" size="sm" />
                   <NuxtLink
@@ -143,10 +143,12 @@
                   </NuxtLink>
                 </span>
               </td>
-              <td class="font-mono text-xs whitespace-nowrap">{{ r.model_version }}</td>
-              <td class="whitespace-nowrap">{{ formatDate(r.predicted_at) }}</td>
-              <td class="num">{{ formatRatio(r.confidence) }}</td>
-              <td data-test="outcome">
+              <td class="!align-middle font-mono text-xs whitespace-nowrap">
+                {{ r.model_version }}
+              </td>
+              <td class="!align-middle whitespace-nowrap">{{ formatDate(r.predicted_at) }}</td>
+              <td class="num !align-middle">{{ formatRatio(r.confidence) }}</td>
+              <td data-test="outcome" class="!align-middle">
                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
                   <svg
                     class="h-4 w-4 shrink-0"
