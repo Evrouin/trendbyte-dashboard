@@ -15,6 +15,11 @@ const replace = vi.fn(async ({ query }: { query: Record<string, string> }) => {
 vi.stubGlobal('useRoute', () => route)
 vi.stubGlobal('useRouter', () => ({ replace }))
 
+const tick = async () => {
+  await nextTick()
+  await new Promise((r) => setTimeout(r))
+}
+
 beforeEach(() => {
   route.query = {}
   replace.mockClear()
@@ -46,18 +51,17 @@ describe('useQueryState', () => {
   it('writes changes with replace and omits the default', async () => {
     const q = useQueryState('q', queryString())
     q.value = 'vue'
-    await nextTick()
+    await tick()
     expect(replace).toHaveBeenCalledWith({ query: { q: 'vue' } })
     q.value = ''
-    await nextTick()
+    await tick()
     expect(replace).toHaveBeenLastCalledWith({ query: {} })
   })
 
   it('does not loop: a URL change that matches the state writes nothing', async () => {
     const q = useQueryState('q', queryString())
     route.query = { q: 'go' }
-    await nextTick()
-    await nextTick()
+    await tick()
     expect(q.value).toBe('go')
     expect(replace).not.toHaveBeenCalled()
   })
@@ -66,14 +70,24 @@ describe('useQueryState', () => {
     route.query = { days: '14' }
     const q = useQueryState('q', queryString())
     q.value = 'rust'
-    await nextTick()
+    await tick()
     expect(replace).toHaveBeenCalledWith({ query: { days: '14', q: 'rust' } })
   })
 
   it('round-trips a list', async () => {
     const t = useQueryState('t', queryList({ max: 5 }))
     t.value = ['React', 'Vue']
-    await nextTick()
+    await tick()
     expect(route.query.t).toBe('React,Vue')
+  })
+
+  it('keeps both keys when two states change in the same tick', async () => {
+    const sort = useQueryState('sort', queryString())
+    const dir = useQueryState('dir', queryString())
+    sort.value = 'score'
+    dir.value = 'asc'
+    await tick()
+    expect(route.query).toEqual({ sort: 'score', dir: 'asc' })
+    expect(replace).toHaveBeenCalledTimes(1)
   })
 })

@@ -61,6 +61,32 @@ export const queryList = ({ max = 50 }: { max?: number } = {}): QueryStateOption
   default: [],
 })
 
+// Writes from several states in the same tick are merged into one `replace`, so one key never
+// overwrites another with a stale copy of the query.
+const pending: Record<string, string | undefined> = {}
+let flushScheduled = false
+
+function queueWrite(
+  route: { query: Record<string, unknown> },
+  router: { replace: (to: { query: Record<string, unknown> }) => unknown },
+  key: string,
+  text: string | undefined,
+) {
+  pending[key] = text
+  if (flushScheduled) return
+  flushScheduled = true
+  Promise.resolve().then(() => {
+    flushScheduled = false
+    const query: Record<string, unknown> = { ...route.query }
+    for (const [k, v] of Object.entries(pending)) {
+      if (v === undefined) delete query[k]
+      else query[k] = v
+      delete pending[k]
+    }
+    router.replace({ query })
+  })
+}
+
 /**
  * A ref that stays in sync with one query-string key. The URL is updated with `replace`, so it
  * does not fill the history, and the key is left out when the value equals the default.
@@ -76,12 +102,9 @@ export function useQueryState<T>(key: string, options: QueryStateOptions<T>) {
     () => state.value,
     (value) => {
       const text = options.serialize(value)
-      const current = first(route.query[key])
-      if ((text === undefined || text === defaultText ? undefined : text) === current) return
-      const query = { ...route.query }
-      if (text === undefined || text === defaultText) delete query[key]
-      else query[key] = text
-      router.replace({ query })
+      const wanted = text === undefined || text === defaultText ? undefined : text
+      if (wanted === first(route.query[key]) && !(key in pending)) return
+      queueWrite(route as never, router as never, key, wanted)
     },
     { deep: true },
   )
@@ -89,6 +112,8 @@ export function useQueryState<T>(key: string, options: QueryStateOptions<T>) {
   watch(
     () => route.query[key],
     (raw) => {
+      // A local change that has not reached the URL yet is newer than the URL.
+      if (key in pending) return
       const parsed = options.parse(first(raw))
       if (options.serialize(parsed) !== options.serialize(state.value)) state.value = parsed
     },
