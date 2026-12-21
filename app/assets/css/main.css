@@ -222,3 +222,8 @@ canvas {
   padding: 0.25rem 0 0.25rem 1rem;
   color: var(--color-text-secondary);
 }
+
+/* Single-colour backup icons are black, so flip them on the dark theme. */
+html:not(.light) .tech-icon-mono {
+  filter: invert(1);
+}

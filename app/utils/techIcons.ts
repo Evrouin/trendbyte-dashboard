@@ -1,11 +1,14 @@
 const DEVICON_BASE = 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons'
 
 const slugMap: Record<string, string> = {
+  AWS: 'amazonwebservices/amazonwebservices-original',
+  Delphi: 'delphi/delphi-original',
+  MATLAB: 'matlab/matlab-original',
+  Nix: 'nixos/nixos-original',
+  Playwright: 'playwright/playwright-original',
+  PowerShell: 'powershell/powershell-original',
   Angular: 'angularjs/angularjs-original',
-  Anthropic: 'anthropic/anthropic-original',
-  AWS: 'amazonwebservices/amazonwebservices-original-wordmark',
   Azure: 'azure/azure-original',
-  Bitcoin: 'bitcoin/bitcoin-original',
   Blender: 'blender/blender-original',
   Bun: 'bun/bun-original',
   C: 'c/c-original',
@@ -50,7 +53,6 @@ const slugMap: Record<string, string> = {
   Notion: 'notion/notion-original',
   npm: 'npm/npm-original-wordmark',
   OAuth: 'oauth/oauth-original',
-  OpenAI: 'openai/openai-original',
   PHP: 'php/php-original',
   Phoenix: 'phoenix/phoenix-original',
   PostgreSQL: 'postgresql/postgresql-original',
@@ -81,8 +83,91 @@ const slugMap: Record<string, string> = {
   Zig: 'zig/zig-original',
 }
 
+export interface TechIconSource {
+  url: string
+  /** Single-colour artwork. It is inverted on the dark theme so it stays visible. */
+  mono?: boolean
+}
+
+const LOBE_BASE = 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1/icons'
+const SIMPLE_BASE = 'https://cdn.jsdelivr.net/npm/simple-icons@16/icons'
+
+/**
+ * Backup artwork for AI products and other names Devicon does not have. LobeHub icons cover
+ * the AI brands. A `-color` slug is full colour, a plain slug is single colour.
+ */
+const lobeMap: Record<string, string> = {
+  Anthropic: 'anthropic',
+  ChatGPT: 'openai',
+  Claude: 'claude-color',
+  Cohere: 'cohere-color',
+  Copilot: 'githubcopilot',
+  Cursor: 'cursor',
+  DeepSeek: 'deepseek-color',
+  Gemini: 'gemini-color',
+  Grok: 'grok',
+  Groq: 'groq',
+  'Hugging Face': 'huggingface-color',
+  Kimi: 'kimi-color',
+  LangChain: 'langchain-color',
+  Llama: 'meta-color',
+  Midjourney: 'midjourney',
+  Mistral: 'mistral-color',
+  Ollama: 'ollama',
+  OpenAI: 'openai',
+  Perplexity: 'perplexity-color',
+  Qwen: 'qwen-color',
+  'Stable Diffusion': 'stability-color',
+  Windsurf: 'windsurf',
+}
+
+/** Names whose Simple Icons slug is not the lower-cased name. */
+const simpleMap: Record<string, string> = {
+  '.NET': 'dotnet',
+  'ASP.NET': 'dotnet',
+  iOS: 'ios',
+  macOS: 'macos',
+  NVIDIA: 'nvidia',
+  SwiftUI: 'swift',
+  'Hugging Face': 'huggingface',
+}
+
+/** Simple Icons slug rules: `C++` is `cplusplus`, `C#` is `csharp`, and `.js` is `dotjs`. */
+export const simpleIconSlug = (name: string): string =>
+  simpleMap[name] ??
+  name
+    .toLowerCase()
+    .replace(/\+/g, 'plus')
+    .replace(/#/g, 'sharp')
+    .replace(/\./g, 'dot')
+    .replace(/[^a-z0-9]/g, '')
+
+// Sources that failed to load once are skipped for the rest of the session, so a list of
+// rows does not re-request the same missing icon over and over.
+const failed = new Set<string>()
+export const markIconFailed = (url: string) => failed.add(url)
+
+/**
+ * Icon candidates in the order they should be tried: Devicon (colour), then LobeHub for AI
+ * brands, then Simple Icons (single colour) for anything else. An empty list means the caller
+ * should show the generic glyph.
+ */
+export function getTechIconSources(name: string): TechIconSource[] {
+  const sources: TechIconSource[] = []
+
+  const devicon = slugMap[name]
+  if (devicon) sources.push({ url: `${DEVICON_BASE}/${devicon}.svg` })
+
+  const lobe = lobeMap[name]
+  if (lobe) sources.push({ url: `${LOBE_BASE}/${lobe}.svg`, mono: !lobe.endsWith('-color') })
+
+  const slug = simpleIconSlug(name)
+  if (slug) sources.push({ url: `${SIMPLE_BASE}/${slug}.svg`, mono: true })
+
+  return sources.filter((s) => !failed.has(s.url))
+}
+
+/** First candidate URL, or null when there is none. */
 export function getTechIconUrl(name: string): string | null {
-  const path = slugMap[name]
-  if (path) return `${DEVICON_BASE}/${path}.svg`
-  return null
+  return getTechIconSources(name)[0]?.url ?? null
 }

@@ -1,9 +1,10 @@
 <template>
   <img
-    v-if="iconUrl"
-    :src="iconUrl"
+    v-if="current"
+    :key="current.url"
+    :src="current.url"
     :alt="name"
-    :class="sizeClass"
+    :class="[sizeClass, { 'tech-icon-mono': current.mono }]"
     class="inline-block"
     loading="lazy"
     @error="onError"
@@ -26,14 +27,17 @@
 </template>
 
 <script setup lang="ts">
-import { getTechIconUrl } from '~/utils/techIcons'
+import { getTechIconSources, markIconFailed, type TechIconSource } from '~/utils/techIcons'
 
 const props = defineProps<{
   name: string
   size?: 'sm' | 'md' | 'lg'
 }>()
 
-const iconUrl = ref(getTechIconUrl(props.name))
+// Candidates are tried in order. When one fails to load, the next backup is used, and the
+// generic glyph shows once none are left.
+const sources = ref<TechIconSource[]>(getTechIconSources(props.name))
+const current = computed(() => sources.value[0] ?? null)
 
 const sizeClass = computed(() => {
   if (props.size === 'lg') return 'h-8 w-8'
@@ -42,13 +46,14 @@ const sizeClass = computed(() => {
 })
 
 const onError = () => {
-  iconUrl.value = null
+  if (current.value) markIconFailed(current.value.url)
+  sources.value = sources.value.slice(1)
 }
 
 watch(
   () => props.name,
   (n) => {
-    iconUrl.value = getTechIconUrl(n)
+    sources.value = getTechIconSources(n)
   },
 )
 </script>
