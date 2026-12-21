@@ -1,0 +1,148 @@
+import { computed, reactive, toValue, watch, type MaybeRef } from 'vue'
+import type { TrendDetail } from '../types'
+import { apiRequest } from '../utils/apiRequest'
+import { normalizeApiError, type ApiError } from '../utils/apiError'
+import { toSlug } from '../utils/trendPath'
+import { useApiSlow } from './useApiSlow'
+
+export type DetailStatus = 'idle' | 'loading' | 'ok' | 'notFound' | 'error'
+
+export interface DetailEntry {
+  data: TrendDetail | null
+  status: DetailStatus
+  error: ApiError | null
+}
+
+const TTL = 5 * 60 * 1000
+
+interface CacheEntry extends DetailEntry {
+  at: number
+}
+
+// Shared by Lookup, Compare, Watchlist and the trend page, so one name is fetched once.
+const cache = reactive<Record<string, CacheEntry>>({})
+const inflight = new Map<string, Promise<void>>()
+
+const keyOf = (name: string, granularity?: string) =>
+  `${name.trim().toLowerCase()}|${granularity ?? ''}`
+
+const IDLE: DetailEntry = { data: null, status: 'idle', error: null }
+
+export function resetTrendDetailCacheForTests() {
+  for (const k of Object.keys(cache)) delete cache[k]
+  inflight.clear()
+}
+
+/**
+ * Loads `/api/trends/{slug}` for a list of names with a concurrency limit. It never throws:
+ * each name ends as `ok`, `notFound` (not retried) or `error`. One failure does not affect others.
+ */
+export function useTrendDetails(
+  names: MaybeRef<string[]>,
+  opts: { concurrency?: number; granularity?: MaybeRef<string | undefined> } = {},
+) {
+  const limit = Math.max(1, opts.concurrency ?? 3)
+  const { hooks } = useApiSlow()
+
+  let active = 0
+  const queue: (() => void)[] = []
+  const pump = () => {
+    while (active < limit && queue.length) {
+      active++
+      queue.shift()!()
+    }
+  }
+
+  const wanted = () => new Set(toValue(names).map((n) => n.trim().toLowerCase()))
+  const gran = () => toValue(opts.granularity)
+
+  const load = (name: string, force = false): Promise<void> => {
+    const g = gran()
+    const key = keyOf(name, g)
+    const hit = cache[key]
+    if (
+      !force &&
+      hit &&
+      (hit.status === 'ok' || hit.status === 'notFound') &&
+      Date.now() - hit.at < TTL
+    )
+      return Promise.resolve()
+    const running = inflight.get(key)
+    if (running) return running
+
+    cache[key] = {
+      ...(hit ?? { ...IDLE, at: 0 }),
+      status: 'loading',
+      error: null,
+      at: hit?.at ?? 0,
+    }
+
+    const task = new Promise<void>((resolve) => {
+      queue.push(async () => {
+        try {
+          // A name removed while it waited in the queue is skipped, not fetched.
+          if (!wanted().has(name.trim().toLowerCase())) {
+            if (cache[key]?.status === 'loading') cache[key] = { ...IDLE, at: 0 }
+            return
+          }
+          const data = await apiRequest<TrendDetail>(`/api/trends/${toSlug(name)}`, {
+            params: g ? { granularity: g } : undefined,
+            ...hooks,
+          })
+          cache[key] = { data, status: 'ok', error: null, at: Date.now() }
+        } catch (err) {
+          const error = normalizeApiError(err)
+          cache[key] = {
+            data: null,
+            status: error.kind === 'not-found' ? 'notFound' : 'error',
+            error,
+            at: Date.now(),
+          }
+        } finally {
+          active--
+          inflight.delete(key)
+          resolve()
+          pump()
+        }
+      })
+      pump()
+    })
+    inflight.set(key, task)
+    return task
+  }
+
+  const entries = computed<Record<string, DetailEntry>>(() => {
+    const g = gran()
+    const out: Record<string, DetailEntry> = {}
+    for (const n of toValue(names)) {
+      const e = cache[keyOf(n, g)]
+      out[n] = e ? { data: e.data, status: e.status, error: e.error } : IDLE
+    }
+    return out
+  })
+
+  watch(
+    () => [toValue(names).join('\u0000'), gran()],
+    () => {
+      for (const n of toValue(names)) void load(n)
+    },
+    { immediate: true },
+  )
+
+  const count = (s: DetailStatus) =>
+    Object.values(entries.value).filter((e) => e.status === s).length
+
+  return {
+    entries,
+    retry: (name: string) => load(name, true),
+    retryAll: () =>
+      Promise.all(
+        Object.entries(entries.value)
+          .filter(([, e]) => e.status === 'error')
+          .map(([n]) => load(n, true)),
+      ).then(() => undefined),
+    loadingCount: computed(() => count('loading')),
+    okCount: computed(() => count('ok')),
+    failedCount: computed(() => count('error') + count('notFound')),
+  }
+}
