@@ -76,11 +76,7 @@
           </div>
           <figcaption class="text-text-muted mt-2 text-xs" data-test="caption">
             Figure 1.
-            {{
-              view === 'index'
-                ? 'Indexed score, 100 at the first shared date'
-                : 'Emergence score (0-100)'
-            }}
+            {{ figureLead }}
             of {{ plottedNames }}, {{ rangeCaption(range) }}.
           </figcaption>
         </figure>
@@ -119,6 +115,7 @@ import {
   buildCompareRows,
   compareCsv,
   cutRange,
+  hasSharedDay,
   indexSeries,
   rangeCaption,
   toSeries,
@@ -147,15 +144,25 @@ const remove = (name: string) => {
   selected.value = selected.value.filter((n) => n !== name)
 }
 
-const plotted = computed(() => {
-  const series = selected.value
+const rawSeries = computed(() =>
+  selected.value
     .map((n, i) => {
       const s = toSeries(n, entries.value[n]?.data ?? null)
       return s ? { ...s, colorIndex: i } : null
     })
-    .filter((s): s is NonNullable<typeof s> => !!s)
-  const cut = cutRange(series, range.value)
+    .filter((s): s is NonNullable<typeof s> => !!s),
+)
+const plotted = computed(() => {
+  const cut = cutRange(rawSeries.value, range.value)
   return view.value === 'index' ? indexSeries(cut) : cut
+})
+// Without a day that every line shares, each line starts at 100 on its own first value.
+const figureLead = computed(() => {
+  if (view.value !== 'index') return 'Emergence score (0-100)'
+  const base = hasSharedDay(cutRange(rawSeries.value, range.value))
+    ? 'Indexed score, 100 at the first shared date'
+    : 'Indexed score, 100 at each technology’s first value'
+  return base
 })
 const plottedNames = computed(() => plotted.value.map((s) => s.name).join(', '))
 
@@ -181,7 +188,7 @@ const downloadCsv = () => {
   const blob = new Blob([compareCsv(plotted.value)], { type: 'text/csv' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'compare.csv'
+  a.download = view.value === 'index' ? 'compare-indexed.csv' : 'compare.csv'
   a.click()
   URL.revokeObjectURL(a.href)
 }

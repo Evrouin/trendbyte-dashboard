@@ -129,3 +129,10 @@ export function addBlockReason(selected: string[], name: string): 'full' | 'dupl
 
 export const rangeCaption = (range: CompareRange): string =>
   range === 'all' ? 'over the full history' : `over the last ${range} days`
+
+/** True when every series has a value on at least one common day, so indexing shares one base. */
+export function hasSharedDay(series: ChartSeriesInput[]): boolean {
+  if (series.length < 2) return true
+  const sets = series.map((s) => new Set((s.dates ?? []).map(dayOf)))
+  return [...sets[0]!].some((d) => sets.every((x) => x.has(d)))
+}

@@ -102,3 +102,15 @@ describe('compare utils', () => {
     expect(rangeCaption('all')).toBe('over the full history')
   })
 })
+
+describe('hasSharedDay', () => {
+  it('is true with one series or a common day, false otherwise', async () => {
+    const { hasSharedDay } = await import('../app/utils/compare')
+    const a = { name: 'A', labels: [], values: [1], dates: ['2026-03-01T00:00:00Z'] }
+    const b = { name: 'B', labels: [], values: [1], dates: ['2026-03-01T12:00:00Z'] }
+    const c = { name: 'C', labels: [], values: [1], dates: ['2026-04-01'] }
+    expect(hasSharedDay([a])).toBe(true)
+    expect(hasSharedDay([a, b])).toBe(true)
+    expect(hasSharedDay([a, c])).toBe(false)
+  })
+})
