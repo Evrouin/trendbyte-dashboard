@@ -59,7 +59,13 @@
       </p>
     </DocSection>
 
-    <DocSection v-if="data.models.length" id="weekly" title="Weekly results" number="2" class="mb-12">
+    <DocSection
+      v-if="data.models.length"
+      id="weekly"
+      title="Weekly results"
+      number="2"
+      class="mb-12"
+    >
       <figure
         v-for="(m, i) in data.models"
         :key="m.model_version"
@@ -144,7 +150,9 @@
                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
                   <svg
                     class="h-4 w-4 shrink-0"
-                    :class="outcomeInfo(r.outcome).kind === 'hit' ? 'text-success' : 'text-text-muted'"
+                    :class="
+                      outcomeInfo(r.outcome).kind === 'hit' ? 'text-success' : 'text-text-muted'
+                    "
                     :data-icon="outcomeInfo(r.outcome).kind"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -195,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import type { TrackRecordResponse } from '~/types'
 import { trendPath } from '~/utils/trendPath'
 import {
