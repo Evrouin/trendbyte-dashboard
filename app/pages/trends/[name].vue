@@ -76,6 +76,12 @@
         />
       </div>
 
+      <p v-if="data.explanation" class="text-text-secondary mb-4 text-sm">
+        {{ data.explanation }}
+      </p>
+
+      <ScoreBreakdown :breakdown="data.breakdown" />
+
       <p class="text-text-secondary mb-8 text-sm">
         {{ data.trend.name }} has {{ data.trend.mentions }} mentions across
         {{ data.trend.sources.length }} sources with a score of
