@@ -34,6 +34,14 @@ describe('Stat and StatStrip', () => {
     expect(w.find('dd').text()).toBe('n/a')
   })
 
+  it('does not print n/a next to a delta when the value is carried by the delta', () => {
+    const w = mount(Stat, {
+      props: { label: 'Growth', value: null },
+      slots: { delta: '<span data-test="d">+5%</span>' },
+    })
+    expect(w.find('dd').text()).toBe('+5%')
+  })
+
   it('renders value, unit, caption and the delta slot', () => {
     const w = mount(Stat, {
       props: { label: 'Score', value: 73, unit: '/ 100', caption: 'Emergence score' },
