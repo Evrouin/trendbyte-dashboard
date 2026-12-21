@@ -8,39 +8,31 @@ Frontend for [TrendByte](https://github.com/Evrouin/trendbyte) — a tech trend 
 
 ## Pages
 
-| Route           | Description                                                                 |
-| --------------- | --------------------------------------------------------------------------- |
-| `/`             | Dashboard with content cards, stats, trend chart, top trends, rising stars  |
-| `/news`         | Latest posts with source filter, search, and date range picker              |
-| `/trends`       | Full trend list with search, date filter, and CSV export                    |
-| `/trends/:name` | Trend detail with score history, lifecycle, score breakdown, related trends |
-| `/predictions`  | Rising Stars: model predictions with strength, reasons and base rate        |
-| `/track-record` | How past predictions turned out: hits, precision, lift, weekly results      |
-| `/about`        | About the data: score formula, sources, models, coverage, review process    |
-| `/categories`   | Category breakdown with per-category trends                                 |
-| `/tools`        | Tech Lookup, Compare, Watchlist, Export Trends                              |
+| Route              | Description                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `/`                | Overview: key facts, today's signal, top trends, rising stars, weekly and monthly notes |
+| `/news`            | Day-grouped posts with source, date range and search filters                            |
+| `/trends`          | Ranked table of technologies with sort, search, time window and CSV export              |
+| `/trends/:name`    | Score, history, sources, top posts and related technologies for one technology          |
+| `/predictions`     | Model predictions with probability, reasons and the model's track record                |
+| `/track-record`    | How past predictions turned out: hits, precision, lift, weekly results                  |
+| `/about`           | About the data: score formula, sources, models, coverage, review process                |
+| `/categories`      | Summary table of categories and the top technologies in each                            |
+| `/tools/lookup`    | Brief for any technology, shareable with `?name=`                                       |
+| `/tools/compare`   | Up to five technologies on one chart and table, shareable with `?t=`                    |
+| `/tools/watchlist` | Monitoring table for technologies you follow, saved in the browser                      |
+
+All pages share one document style: numbered sections, hairline tables with captions, tabular numbers, and theme tokens for dark and light mode.
 
 ## Features
 
-- Content cards (daily signal, weekly recap with gradient vibe bar)
-- Tech icons via Devicon integration
-- Rank badges (gold, silver, bronze) on top trends
-- Trend badges (Rising, Multi-source, and more)
-- Custom date range picker component (calendar popup)
-- Dark/light mode toggle with localStorage persistence
-- Sticky navigation bar (hides on scroll down)
-- Loading skeletons that mirror each page, a thin progress bar on refetch, and an "Updated X ago" indicator
-- Cold start handling for the free-tier API: a notice after 4 s, retries with backoff, and a warm-up ping on load
-- Error pages (404 and others) and per-section error states with retry
-- Stale-data banner driven by `/api/status`
-- Prediction strength labels, reasons, and an Experimental tag (one constant in `app/utils/experimental.ts`)
-- Responsive layout (card view on mobile, table on desktop)
+- Shareable URLs for search, sort, window and comparisons
+- Technology icons with backups for AI products and other names
+- Loading skeletons that mirror each page, a notice for the free-tier API cold start, retries with backoff
+- Stale-data banner and "updated" labels driven by `/api/status`
 - Same-origin API proxy that signs requests with a server-only HMAC secret
-- Pinia store with 5-minute cache TTL for instant navigation
-- Animated counters on stat cards
-- Share button with clipboard copy
-- Keyboard shortcut: `/` focuses search
-- Tooltips on interactive elements
+- Keyboard-friendly navigation with a skip link, menus that follow arrow keys, and 44px touch targets
+- Dark and light themes, including charts
 
 ## Tools
 
