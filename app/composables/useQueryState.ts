@@ -98,6 +98,15 @@ export function useQueryState<T>(key: string, options: QueryStateOptions<T>) {
 
   const defaultText = options.serialize(options.default)
 
+  // A URL that parsing had to change, for example a list cut to its maximum, is rewritten so
+  // that copying the address copies what the page shows.
+  const initial = first(route.query[key])
+  if (initial !== undefined && typeof window !== 'undefined') {
+    const text = options.serialize(state.value)
+    const wanted = text === undefined || text === defaultText ? undefined : text
+    if (wanted !== initial) queueWrite(route as never, router as never, key, wanted)
+  }
+
   watch(
     () => state.value,
     (value) => {

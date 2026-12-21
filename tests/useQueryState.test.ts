@@ -91,3 +91,13 @@ describe('useQueryState', () => {
     expect(replace).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('useQueryState rewrites a URL that parsing changed', () => {
+  it('cuts a list that is too long and updates the address', async () => {
+    route.query = { t: 'a,b,c,d,e,f,g' }
+    const t = useQueryState('t', queryList({ max: 5 }))
+    expect(t.value).toHaveLength(5)
+    await tick()
+    expect(route.query.t).toBe('a,b,c,d,e')
+  })
+})
