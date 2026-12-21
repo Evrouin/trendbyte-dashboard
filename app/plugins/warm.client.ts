@@ -7,7 +7,7 @@ export default defineNuxtPlugin(() => {
   const { hooks } = useApiSlow()
 
   const ping = () =>
-    apiRequest(`${config.public.apiUrl}/api/stats`, { retries: 0, ...hooks }).catch(() => {})
+    apiRequest(`${config.public.apiUrl}/api/status`, { retries: 0, ...hooks }).catch(() => {})
 
   useNuxtApp().hook('app:mounted', () => {
     void ping()
