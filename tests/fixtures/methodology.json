@@ -1,0 +1,148 @@
+{
+    "score": {
+        "version": 2,
+        "name": "emergence",
+        "formula": "For each approved technology, compare its discussion mentions in the last 7 days (r) with its weekly average over the 28 days before that (baseline b). The baseline is rescaled by how much total volume across all technologies changed, so a general increase in collection does not count as growth. lift = log2((r + 2) / (b + 2)). volume = r / (r + 5), which discounts small counts. diversity = 0.5 + 0.5 * min(sources, 3) / 3. quality = 0.5 + 0.5 * the mentions-weighted mean of the per-source score percentile. raw = max(lift, 0) * volume * diversity * quality, and score = 100 * (1 - exp(-raw / 1.5)), a number from 0 to 100. A technology is scored only with at least 5 mentions in the last 7 days on at least 2 different days. Growth % compares the last 7 days with the 7 days before, capped at +/-999.",
+        "constants": {
+            "recent_days": 7,
+            "baseline_days": 28,
+            "smoothing": 2.0,
+            "volume_half": 5.0,
+            "min_recent": 5,
+            "min_active_days": 2,
+            "diversity_full": 3,
+            "scale": 1.5,
+            "growth_clamp": 999.0
+        }
+    },
+    "labels": {
+        "horizon_days": 7,
+        "hit": "A prediction made on day t is a hit when the technology enters the top 10 of the emergence trends on at least one of the 7 days after t (t+1 to t+7) and was not in that top 10 on any of the 7 days up to and including t. Technologies are matched to trends through approved names. A prediction is resolved once those 7 days have passed and at least 4 days in each window have trend data; until then it is pending. Only approved technology names are counted, and only outcomes judged by this definition (older outcomes judged by a mentions-doubling rule are excluded, see legacy_excluded).",
+        "trend_model_labels": {
+            "B": "The technology enters the top 10 of the emergence trends in the next 7 days after not being there in the last 7 days. It is unknown, and left out of training and scoring, when fewer than 4 days in either window have trend data. The trend model is trained and scored on this label, and its track record uses the same definition.",
+            "A": "Mentions in the next 7 days are at least twice the mentions in the last 7 days, and at least 3. Older trend models were trained on this label; it is still reported as secondary information."
+        }
+    },
+    "predictions": {
+        "source": "model",
+        "models": [
+            {
+                "name": "category",
+                "version": 1,
+                "metrics": {
+                    "macro_f1": 0.2808
+                },
+                "created_at": "2026-12-20T13:49:14.127865+00:00",
+                "is_active": true
+            },
+            {
+                "name": "is_tech",
+                "version": 1,
+                "metrics": {
+                    "f1": 0.866
+                },
+                "created_at": "2026-12-20T13:57:32.688025+00:00",
+                "is_active": true
+            },
+            {
+                "name": "trend",
+                "version": 2,
+                "metrics": {
+                    "pr_auc": 0.2365,
+                    "precision_at_10": 0.2551,
+                    "roc_auc": 0.8259,
+                    "prevalence": 0.0594
+                },
+                "created_at": "2026-12-21T03:12:43.112746+00:00",
+                "is_active": true
+            }
+        ],
+        "baselines": {
+            "rule": {
+                "pr_auc": 0.0881,
+                "precision_at_10": 0.1061,
+                "roc_auc": 0.6119,
+                "prevalence": 0.0594
+            },
+            "count7": {
+                "pr_auc": 0.1156,
+                "precision_at_10": 0.1592,
+                "roc_auc": 0.7321,
+                "prevalence": 0.0594
+            },
+            "random": {
+                "pr_auc": 0.0661,
+                "precision_at_10": 0.0714,
+                "roc_auc": 0.5213,
+                "prevalence": 0.0594
+            }
+        }
+    },
+    "sources": [
+        {
+            "name": "arxiv",
+            "description": "arXiv paper abstracts.",
+            "last_at": null,
+            "mentions_14d": 0
+        },
+        {
+            "name": "devto",
+            "description": "Articles on DEV Community.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 103
+        },
+        {
+            "name": "github",
+            "description": "GitHub repositories.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 224
+        },
+        {
+            "name": "github_trending",
+            "description": "Repositories on GitHub Trending.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 13
+        },
+        {
+            "name": "hackernews",
+            "description": "Hacker News stories and comments.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 69
+        },
+        {
+            "name": "lobsters",
+            "description": "Lobsters link aggregator stories.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 124
+        },
+        {
+            "name": "mastodon",
+            "description": "Public Mastodon posts about technology.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 93
+        },
+        {
+            "name": "reddit",
+            "description": "Posts from programming subreddits.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 159
+        },
+        {
+            "name": "stackoverflow",
+            "description": "Stack Overflow questions.",
+            "last_at": "2026-12-20T18:21:28.947080+00:00",
+            "mentions_14d": 409
+        }
+    ],
+    "coverage": {
+        "mentions_since": "2025-01-02",
+        "stats_since": "2026-05-06",
+        "trends_v2_since": "2026-05-19"
+    },
+    "review": {
+        "approved": 553,
+        "candidate": 2498,
+        "rejected": 85,
+        "process": "A technology name is counted in scores, trends and predictions only after it is approved. New names found in the data start as candidates. A model can rank candidates, but a person approves or rejects each one. Rejected names are never shown. The counts here are of aliases (the spellings that map a mention to a technology)."
+    }
+}
