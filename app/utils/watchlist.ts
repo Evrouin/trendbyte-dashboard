@@ -61,6 +61,8 @@ export interface WatchlistSummary {
   total: number
   loaded: number
   failed: number
+  /** Rows that failed and may work on a retry (not-found rows will not). */
+  errored: number
   rising: number
   /** Latest `calculated_at` among loaded rows, as an ISO string. */
   updated: string | null
@@ -76,6 +78,7 @@ export function summarize(rows: WatchlistRow[]): WatchlistSummary {
     total: rows.length,
     loaded: loaded.length,
     failed: rows.filter((r) => r.status === 'error' || r.status === 'notFound').length,
+    errored: rows.filter((r) => r.status === 'error').length,
     rising: loaded.filter((r) => r.phase === 'rising').length,
     updated: times.at(-1) ?? null,
   }

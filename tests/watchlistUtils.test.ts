@@ -69,9 +69,14 @@ describe('watchlist utils', () => {
       C: entry('ok', { lifecycle: { phase: 'rising' } }),
     })
     const s = summarize(rows)
-    expect(s).toMatchObject({ total: 3, loaded: 2, failed: 1, rising: 1 })
+    expect(s).toMatchObject({ total: 3, loaded: 2, failed: 1, errored: 1, rising: 1 })
     expect(summaryText(s)).toBe('3 technologies, 1 rising, updated Mar 5, 2026 UTC')
     expect(summaryText(summarize([]))).toBe('No technologies yet')
+  })
+
+  it('does not count not-found rows as retryable', () => {
+    const rows = buildWatchlistRows(['Ghost'], { Ghost: entry('notFound') })
+    expect(summarize(rows)).toMatchObject({ failed: 1, errored: 0 })
   })
 
   it('writes CSV with escaping and n/a-free empty cells', () => {

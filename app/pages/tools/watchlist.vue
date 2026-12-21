@@ -88,6 +88,7 @@
         >
           {{ summary.failed }} of {{ summary.total }} could not load.
           <button
+            v-if="summary.errored"
             type="button"
             class="text-accent ml-2 min-h-11 hover:underline md:min-h-0"
             @click="retryAll"
@@ -188,7 +189,12 @@ const remove = (name: string) => {
 
 // A shared link asks before it changes the list.
 const importNames = ref(parseImportNames(route.query.names as string | string[] | undefined))
-const pendingImport = computed(() => importNames.value.filter((n) => !watchlist.has(n)))
+// Names are checked against the tracked list once it has loaded, so a link cannot add junk.
+const pendingImport = computed(() =>
+  importNames.value
+    .map((n) => (allNames.value.length ? exactName(allNames.value, n) : n))
+    .filter((n): n is string => !!n && !watchlist.has(n)),
+)
 
 const clearImport = () => {
   importNames.value = []
