@@ -71,7 +71,7 @@
           </svg>
         </button>
 
-        <div class="hidden items-center gap-6 text-sm md:flex">
+        <div class="hidden items-center gap-4 text-sm md:flex lg:gap-6">
           <NuxtLink
             v-for="link in navLinks"
             :key="link.to"
@@ -232,6 +232,8 @@
     </nav>
 
     <main class="mx-auto w-full max-w-7xl flex-1 px-6 pt-20 pb-8">
+      <StaleBanner :status="status" />
+      <div class="mb-2 flex min-h-4 justify-end"><FreshnessIndicator :status="status" /></div>
       <slot />
     </main>
 
@@ -271,6 +273,7 @@ const showExportModal = ref(false)
 const navHidden = ref(false)
 let lastScrollY = 0
 const toolsRef = ref<HTMLElement | null>(null)
+const { status } = useStatus()
 const { isDark, toggle: toggleTheme, init: initTheme } = useTheme()
 
 const onScroll = () => {
@@ -316,6 +319,8 @@ const navLinks = [
   { to: '/trends', label: 'Trends' },
   { to: '/predictions', label: 'Predictions' },
   { to: '/categories', label: 'Categories' },
+  { to: '/track-record', label: 'Track record' },
+  { to: '/about', label: 'About the data' },
 ]
 
 const toolsItems = [
