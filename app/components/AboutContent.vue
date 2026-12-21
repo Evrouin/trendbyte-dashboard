@@ -1,25 +1,6 @@
 <template>
   <div class="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-12">
-    <nav aria-label="On this page" class="mb-8 lg:mb-0">
-      <ul
-        class="text-text-secondary flex flex-wrap gap-x-4 gap-y-1 text-sm lg:sticky lg:top-24 lg:flex-col lg:gap-y-0.5"
-      >
-        <li v-for="item in toc" :key="item.id">
-          <a
-            :href="`#${item.id}`"
-            :aria-current="activeId === item.id ? 'true' : undefined"
-            class="hover:text-text block py-1 lg:border-l-2 lg:pl-3"
-            :class="
-              activeId === item.id
-                ? 'text-text lg:border-accent font-medium'
-                : 'lg:border-transparent'
-            "
-          >
-            {{ item.title }}
-          </a>
-        </li>
-      </ul>
-    </nav>
+    <PageToc :items="toc" />
 
     <div class="max-w-4xl min-w-0">
       <dl
@@ -274,7 +255,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import type { MethodologyResponse } from '~/types'
 import {
   BASELINE_METRICS,
@@ -351,30 +332,4 @@ function metricHeader(key: string): string {
       return humanizeKey(key).replace(/^./, (c) => c.toUpperCase())
   }
 }
-
-// Highlight the section nearest the top of the viewport in the table of contents.
-const activeId = ref(toc[0]!.id)
-let observer: IntersectionObserver | null = null
-
-onMounted(() => {
-  if (typeof IntersectionObserver === 'undefined') return
-  const visible = new Set<string>()
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) visible.add(e.target.id)
-        else visible.delete(e.target.id)
-      }
-      const first = toc.find((t) => visible.has(t.id))
-      if (first) activeId.value = first.id
-    },
-    { rootMargin: '-80px 0px -60% 0px' },
-  )
-  for (const t of toc) {
-    const el = document.getElementById(t.id)
-    if (el) observer.observe(el)
-  }
-})
-
-onBeforeUnmount(() => observer?.disconnect())
 </script>
