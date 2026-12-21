@@ -99,7 +99,7 @@
               <TechIcon :name="weekly.rising_tool?.name || ''" size="sm" />
               {{ weekly.rising_tool?.name }}
             </p>
-            <p class="text-success text-xs">+{{ formatGrowth(weekly.rising_tool?.growth_pct) }}%</p>
+            <p class="text-success text-xs">{{ signedGrowth(weekly.rising_tool?.growth_pct) }}</p>
           </NuxtLink>
           <NuxtLink
             :to="trendPath(weekly.community_vibe?.top_positive || '')"
@@ -137,7 +137,7 @@
             <p class="mt-1 flex items-center gap-1.5 truncate text-lg font-bold">
               <TechIcon :name="weekly.faded.name" size="sm" /> {{ weekly.faded.name }}
             </p>
-            <p class="text-red text-xs">{{ formatGrowth(weekly.faded.growth_pct) }}%</p>
+            <p class="text-red text-xs">{{ formatGrowth(weekly.faded.growth_pct) }}</p>
           </NuxtLink>
           <div
             v-else
@@ -273,7 +273,7 @@
 
     <!-- Trend Scores Chart -->
     <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">Trend Scores</h2>
+      <h2 class="mb-4 text-xl font-bold" title="Emergence score (0-100)">Trend Scores</h2>
       <LoadingRegion
         :loading="trendsLoading"
         :refreshing="trendsRefreshing"
@@ -317,7 +317,12 @@
                 <th class="px-5 py-3"></th>
                 <th class="px-5 py-3 font-semibold">Name</th>
                 <th class="px-5 py-3 font-semibold">Mentions</th>
-                <th class="px-5 py-3 font-semibold">Score</th>
+                <th
+                  class="px-5 py-3 font-semibold"
+                  title="Emergence score: how strongly a technology is emerging, from 0 to 100"
+                >
+                  Emergence score (0-100)
+                </th>
                 <th class="px-5 py-3 font-semibold">Growth</th>
                 <th class="px-5 py-3 font-semibold">Sources</th>
               </tr>
@@ -349,7 +354,7 @@
                   </NuxtLink>
                 </td>
                 <td class="px-5 py-3">{{ Math.round(trend.mentions) }}</td>
-                <td class="px-5 py-3">{{ Math.round(trend.score).toLocaleString() }}</td>
+                <td class="px-5 py-3">{{ Math.round(trend.score) }}</td>
                 <td class="px-5 py-3">
                   <span
                     class="rounded-full px-2 py-0.5 text-xs font-semibold"
@@ -359,7 +364,7 @@
                         : 'bg-warning/20 text-warning'
                     "
                   >
-                    {{ trend.growth_pct >= 0 ? '+' : '' }}{{ trend.growth_pct.toFixed(1) }}%
+                    {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
                   </span>
                 </td>
                 <td class="text-text-secondary px-5 py-3">{{ trend.sources.join(', ') }}</td>
@@ -398,7 +403,9 @@
                 </div>
               </div>
               <div class="text-right">
-                <p class="font-semibold">{{ Math.round(trend.score).toLocaleString() }}</p>
+                <p class="font-semibold" title="Emergence score (0-100)">
+                  {{ Math.round(trend.score) }}
+                </p>
                 <span
                   class="rounded-full px-2 py-0.5 text-xs font-semibold"
                   :class="
@@ -407,7 +414,7 @@
                       : 'bg-warning/20 text-warning'
                   "
                 >
-                  {{ trend.growth_pct >= 0 ? '+' : '' }}{{ trend.growth_pct.toFixed(1) }}%
+                  {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
                 </span>
               </div>
             </NuxtLink>
@@ -424,7 +431,11 @@
 
     <!-- Rising Stars -->
     <section>
-      <h2 class="mb-4 text-xl font-bold">Rising Stars</h2>
+      <h2 class="mb-1 text-xl font-bold">Rising Stars</h2>
+      <p v-if="risingAsOf" class="text-text-muted mb-4 text-xs">
+        Predictions from {{ risingAsOf }}
+      </p>
+      <div v-else class="mb-4" />
       <LoadingRegion
         :loading="risingLoading"
         :refreshing="risingRefreshing"
@@ -435,33 +446,14 @@
       >
         <template #skeleton><SkeletonTable :rows="5" :cols="3" /></template>
         <div class="glass-card overflow-hidden">
-          <div
-            v-for="p in risingStars"
-            :key="p.name"
-            class="border-border flex flex-wrap items-center gap-2 border-b px-5 py-4 last:border-0 md:gap-4"
-          >
-            <NuxtLink
-              :to="trendPath(p.name)"
-              class="text-accent flex items-center gap-1.5 font-bold hover:underline"
-            >
-              <TechIcon :name="p.name" size="sm" /> {{ p.name }}
-            </NuxtLink>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              :class="
-                p.confidence >= 0.7
-                  ? 'bg-success/30 text-success'
-                  : p.confidence >= 0.5
-                    ? 'bg-yellow/30 text-yellow'
-                    : 'bg-accent/20 text-accent'
-              "
-            >
-              {{ (p.confidence * 100).toFixed(0) }}%
-            </span>
-            <span class="text-text-muted text-xs">{{
-              p.signals.map(formatSignal).join(', ')
-            }}</span>
-          </div>
+          <PredictionCard
+            v-for="r in risingStars"
+            :key="`${r.prediction.name}-${r.prediction.predicted_at}`"
+            :prediction="r.prediction"
+            :strength="r.strength"
+            :base-rate="risingMeta.base_rate"
+            variant="row"
+          />
           <div class="border-border border-t px-5 py-3 text-center">
             <NuxtLink to="/predictions" class="text-accent text-sm font-medium hover:underline">
               See all predictions →
@@ -474,18 +466,16 @@
 </template>
 
 <script setup lang="ts">
-import { formatSignal } from '~/utils/formatSignal'
+import { formatGrowth } from '~/utils/formatGrowth'
+import { withStrength, formatAsOf } from '~/utils/predictionStrength'
 import { useTrendsStore, trendsKeys } from '~/stores/trends'
 
 useHead({ title: 'Dashboard — TrendByte' })
 
 const REFRESH_INTERVAL = 5 * 60 * 1000
 
-const formatGrowth = (val: number | undefined) => {
-  if (!val) return '0'
-  const clamped = Math.max(-999, Math.min(999, Math.round(val)))
-  return clamped > 0 ? `${clamped}` : `${clamped}`
-}
+const signedGrowth = (val: number | undefined) =>
+  val && val > 0 ? `+${formatGrowth(val)}` : formatGrowth(val)
 
 const formatVibe = (val: number | undefined) => {
   if (!val) return 'Neutral'
@@ -508,15 +498,6 @@ const { show: showToast, error: showError } = useToast()
 
 type Content = Record<string, any>
 
-const {
-  data: risingData,
-  loading: risingLoading,
-  refreshing: risingRefreshing,
-  error: risingError,
-  retry: retryRising,
-} = useApiRequest<{ predictions: any[] }>('home-rising', '/api/predictions', {
-  params: { limit: 5 },
-})
 const {
   data: dailyRaw,
   loading: dailyLoading,
@@ -543,7 +524,16 @@ const daily = computed(() => dailyRaw.value ?? ({} as Content))
 const weekly = computed(() => weeklyRaw.value ?? ({} as Content))
 const monthly = computed(() => monthlyRaw.value ?? ({} as Content))
 
-const risingStars = computed(() => risingData.value?.predictions || [])
+const RISING_LIMIT = 5
+const risingKey = trendsKeys.predictions(RISING_LIMIT)
+const risingList = computed(() => store.getPredictions(RISING_LIMIT))
+const risingStars = computed(() => withStrength(risingList.value))
+const risingMeta = computed(() => store.getPredictionsMeta(RISING_LIMIT))
+const risingAsOf = computed(() => formatAsOf(risingMeta.value.as_of))
+const risingError = computed(() => store.errorFor(risingKey))
+const risingLoading = computed(() => !risingList.value.length && !risingError.value)
+const risingRefreshing = computed(() => risingList.value.length > 0 && store.isLoading(risingKey))
+const retryRising = () => store.fetchPredictions(RISING_LIMIT, true)
 
 // Store-backed data. Loaded on the client after mount so a cold API never blocks rendering.
 const stats = computed(() => store.stats)
@@ -559,7 +549,11 @@ const statsRefreshing = computed(() => !!stats.value && store.isLoading(statsKey
 const trendsRefreshing = computed(() => trendsList.value.length > 0 && store.isLoading(trendsKey))
 
 const loadCore = (force = false) =>
-  Promise.all([store.fetchStats(force), store.fetchTrends(7, 10, force)])
+  Promise.all([
+    store.fetchStats(force),
+    store.fetchTrends(7, 10, force),
+    store.fetchPredictions(RISING_LIMIT, force),
+  ])
 
 const retryCore = async () => {
   await loadCore(true)
@@ -569,6 +563,7 @@ const retryCore = async () => {
 
 onMounted(() => {
   loadCore()
+  store.fetchPredictions(RISING_LIMIT)
 
   // Silent background refresh. Skipped while the tab is hidden.
   const interval = setInterval(() => {
