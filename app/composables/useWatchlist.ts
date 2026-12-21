@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref } from 'vue'
 
 const KEY = 'trendbyte-watchlist'
 
@@ -54,7 +54,9 @@ export function resetWatchlistForTests() {
 }
 
 export function useWatchlist() {
-  init()
+  // Inside a component, read storage after mount so the first client render matches the server.
+  if (getCurrentInstance()) onMounted(init)
+  else init()
 
   const index = (name: string) =>
     names.value.findIndex((n) => n.toLowerCase() === name.trim().toLowerCase())
