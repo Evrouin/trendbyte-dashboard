@@ -42,7 +42,7 @@ const showAll = ref(false)
 const columns: DataTableColumn[] = [
   { key: 'source', label: 'Source', hideBelow: 'sm' },
   { key: 'text', label: 'Post' },
-  { key: 'points', label: 'Points', numeric: true },
+  { key: 'points', label: 'Points', numeric: true, class: 'whitespace-nowrap' },
   { key: 'date', label: 'Collected', hideBelow: 'md' },
 ]
 
