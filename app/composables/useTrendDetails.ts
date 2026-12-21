@@ -1,4 +1,13 @@
-import { computed, onScopeDispose, reactive, toValue, watch, type MaybeRef } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  onMounted,
+  onScopeDispose,
+  reactive,
+  toValue,
+  watch,
+  type MaybeRef,
+} from 'vue'
 import type { TrendDetail } from '../types'
 import { apiRequest } from '../utils/apiRequest'
 import { normalizeApiError, type ApiError } from '../utils/apiError'
@@ -142,13 +151,16 @@ export function useTrendDetails(
     return out
   })
 
-  watch(
-    () => [toValue(names).join('\u0000'), gran()],
-    () => {
-      for (const n of toValue(names)) void load(n)
-    },
-    { immediate: true },
-  )
+  const loadAll = () => {
+    for (const n of toValue(names)) void load(n)
+  }
+
+  // Inside a component, loading starts after mount so the first client render matches the
+  // server render. Outside one (tests, scripts) it starts at once.
+  if (getCurrentInstance()) onMounted(loadAll)
+  else loadAll()
+
+  watch(() => [toValue(names).join('\u0000'), gran()], loadAll)
 
   const count = (s: DetailStatus) =>
     Object.values(entries.value).filter((e) => e.status === s).length
@@ -163,6 +175,8 @@ export function useTrendDetails(
           .map(([n]) => load(n, true)),
       ).then(() => undefined),
     loadingCount: computed(() => count('loading')),
+    /** Names that are loading or have not started yet. Use this for loading placeholders. */
+    pendingCount: computed(() => count('loading') + count('idle')),
     okCount: computed(() => count('ok')),
     failedCount: computed(() => count('error') + count('notFound')),
   }

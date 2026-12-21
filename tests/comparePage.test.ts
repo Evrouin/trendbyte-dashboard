@@ -9,7 +9,7 @@ const state = {
   view: ref('score'),
 }
 const entries = ref<Record<string, unknown>>({})
-const loadingCount = ref(0)
+const pendingCount = ref(0)
 const retry = vi.fn()
 const toast = { show: vi.fn(), error: vi.fn() }
 
@@ -27,7 +27,7 @@ vi.mock('../app/composables/useQueryState', async (orig) => {
   return { ...real, useQueryState: (key: string) => (state as never)[key === 't' ? 't' : key] }
 })
 vi.mock('../app/composables/useTrendDetails', () => ({
-  useTrendDetails: () => ({ entries, retry, loadingCount }),
+  useTrendDetails: () => ({ entries, retry, pendingCount }),
 }))
 
 import Page from '../app/pages/tools/compare.vue'
@@ -84,7 +84,7 @@ beforeEach(() => {
   state.range.value = 'all'
   state.view.value = 'score'
   entries.value = {}
-  loadingCount.value = 0
+  pendingCount.value = 0
   retry.mockClear()
 })
 

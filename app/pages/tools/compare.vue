@@ -60,8 +60,8 @@
         <figure v-if="plotted.length">
           <div
             class="h-72 sm:h-80"
-            :class="{ 'opacity-60': loadingCount > 0 }"
-            :aria-busy="loadingCount > 0"
+            :class="{ 'opacity-60': pendingCount > 0 }"
+            :aria-busy="pendingCount > 0"
           >
             <ClientOnly>
               <ComparisonChart
@@ -84,7 +84,7 @@
             of {{ plottedNames }}, {{ rangeCaption(range) }}.
           </figcaption>
         </figure>
-        <SkeletonChart v-else-if="loadingCount > 0" height="320px" />
+        <SkeletonChart v-else-if="pendingCount > 0" height="320px" />
         <EmptyState
           v-else
           :title="selected.length ? 'Nothing to plot yet' : 'Pick technologies to compare'"
@@ -137,7 +137,7 @@ const selected = useQueryState('t', queryList({ max: MAX_COMPARED }))
 const range = useQueryState('range', queryEnum(RANGES, 'all')) as Ref<CompareRange>
 const view = useQueryState('view', queryEnum(VIEWS, 'score')) as Ref<CompareView>
 
-const { entries, retry, loadingCount } = useTrendDetails(selected, { concurrency: 3 })
+const { entries, retry, pendingCount } = useTrendDetails(selected, { concurrency: 3 })
 
 const add = (name: string) => {
   if (!selected.value.some((n) => n.toLowerCase() === name.toLowerCase()))
