@@ -8,11 +8,11 @@
       />
     </div>
     <p class="text-text-secondary">
-      Score:
-      <span class="text-text font-semibold">{{
-        Math.round(data.trend.score).toLocaleString()
-      }}</span>
-      · {{ data.trend.mentions }} mentions
+      <span title="How strongly this technology is emerging, from 0 (quiet) to 100 (surging).">
+        Emergence score (0-100):
+      </span>
+      <span class="text-text font-semibold">{{ Math.round(data.trend.score) }}</span>
+      · {{ formatGrowth(data.trend.growth_pct) }} · {{ data.trend.mentions }} mentions
     </p>
   </div>
 

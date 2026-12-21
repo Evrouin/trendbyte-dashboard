@@ -67,7 +67,10 @@
         <TechIcon :name="data.trend.name" size="md" /> {{ data.trend.name }}
       </h1>
       <div class="text-text-secondary mb-8 flex flex-wrap items-center gap-4 text-sm">
-        <span>Score: {{ Math.round(data.trend.score).toLocaleString() }}</span>
+        <span title="How strongly this technology is emerging, from 0 (quiet) to 100 (surging).">
+          Emergence score (0-100): {{ Math.round(data.trend.score) }}
+        </span>
+        <span>Growth: {{ formatGrowth(data.trend.growth_pct) }}</span>
         <span>Sources: {{ data.trend.sources.join(', ') }}</span>
         <TrendBadges
           :sources="data.trend.sources"
@@ -85,7 +88,7 @@
       <p class="text-text-secondary mb-8 text-sm">
         {{ data.trend.name }} has {{ data.trend.mentions }} mentions across
         {{ data.trend.sources.length }} sources with a score of
-        {{ Math.round(data.trend.score).toLocaleString() }}
+        {{ Math.round(data.trend.score) }}
       </p>
 
       <div class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -196,9 +199,11 @@
           >
             <TechIcon :name="r.name" size="sm" />
             <span class="text-accent font-medium">{{ r.name }}</span>
-            <span class="text-text-muted ml-2 text-xs">{{
-              Math.round(r.score).toLocaleString()
-            }}</span>
+            <span
+              class="text-text-muted ml-2 text-xs"
+              title="Relatedness to this technology. Not an emergence score."
+              >{{ Number(r.score.toFixed(2)) }}</span
+            >
           </NuxtLink>
         </div>
       </section>
