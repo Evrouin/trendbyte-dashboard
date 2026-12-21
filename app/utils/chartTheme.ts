@@ -24,7 +24,8 @@ const FALLBACK: ChartTheme = {
   series: ['#58a6ff', '#ffa657', '#3fb950', '#d2a8ff', '#dbab09'],
 }
 
-const SERIES_VARS = [
+/** CSS variables behind the series colors, in series order. Swatches elsewhere use the same ones. */
+export const SERIES_VARS = [
   '--color-accent',
   '--color-orange',
   '--color-success',
