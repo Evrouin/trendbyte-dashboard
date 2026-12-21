@@ -69,10 +69,19 @@ export function trendsCsv(rows: TrendRow[]): string {
   return [head, ...lines].join('\n')
 }
 
-/** "Showing 30 of 553 technologies", or just the count when the total is unknown. */
-export function showingText(shown: number, loaded: number, total: number | null): string {
+/**
+ * Count line under the table. "of N" is only used while more can still be loaded, because the
+ * total counts every tracked technology and the list only holds those with a score in the window.
+ */
+export function showingText(
+  shown: number,
+  loaded: number,
+  total: number | null,
+  more: boolean,
+  days: string | number,
+): string {
   const noun = (n: number) => (n === 1 ? 'technology' : 'technologies')
   if (shown !== loaded) return `Showing ${shown} of ${loaded} loaded ${noun(loaded)}`
-  if (total && total > loaded) return `Showing ${loaded} of ${total} ${noun(total)}`
-  return `Showing ${loaded} ${noun(loaded)}`
+  if (more && total && total > loaded) return `Showing ${loaded} of ${total} ${noun(total)}`
+  return `Showing ${loaded} ${noun(loaded)} with a score in the last ${days} days`
 }

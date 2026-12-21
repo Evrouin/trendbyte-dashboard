@@ -88,7 +88,9 @@ describe('trends list page', () => {
     expect(names(w)).toEqual(['React', 'Rust', 'Vue'])
     expect(w.findAll('[data-test=row]')[0]!.text()).toContain('1')
     expect(w.find('caption').text()).toContain('Rank is by score among the 3 loaded')
-    expect(w.find('[data-test=showing]').text()).toBe('Showing 3 of 553 technologies')
+    expect(w.find('[data-test=showing]').text()).toBe(
+      'Showing 3 technologies with a score in the last 7 days',
+    )
     expect(w.text()).toContain('Updated 3 hours ago')
   })
 

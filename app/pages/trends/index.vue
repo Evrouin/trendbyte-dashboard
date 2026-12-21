@@ -128,7 +128,7 @@
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <p class="text-text-muted tabular-nums" data-test="showing">
-          {{ showingText(rows.length, loadedCount, total) }}
+          {{ showingText(rows.length, loadedCount, total, canShowMore(loadedCount, limit), days) }}
         </p>
         <button
           v-if="canShowMore(loadedCount, limit)"

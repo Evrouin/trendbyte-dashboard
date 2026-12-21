@@ -64,10 +64,15 @@ describe('trends list', () => {
     ])
   })
 
-  it('describes what is shown', () => {
-    expect(showingText(30, 30, 553)).toBe('Showing 30 of 553 technologies')
-    expect(showingText(30, 30, null)).toBe('Showing 30 technologies')
-    expect(showingText(2, 30, 553)).toBe('Showing 2 of 30 loaded technologies')
-    expect(showingText(1, 1, 1)).toBe('Showing 1 technology')
+  it('describes what is shown without implying more can be loaded', () => {
+    expect(showingText(30, 30, 553, true, 7)).toBe('Showing 30 of 553 technologies')
+    expect(showingText(27, 27, 73, false, 7)).toBe(
+      'Showing 27 technologies with a score in the last 7 days',
+    )
+    expect(showingText(2, 30, 553, true, 7)).toBe('Showing 2 of 30 loaded technologies')
+    expect(showingText(1, 1, 1, false, 14)).toBe(
+      'Showing 1 technology with a score in the last 14 days',
+    )
   })
+})
 })
