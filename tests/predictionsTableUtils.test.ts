@@ -66,7 +66,7 @@ describe('predictions table helpers', () => {
     expect(sharedModel(mixed)).toBeNull()
   })
 
-  it('picks the track record of the matching model, or the first, and needs resolved results', () => {
+  it('uses the record of the model behind the predictions, never another model', () => {
     const record = {
       models: [
         { model_version: 'rule:a', hits: 3, resolved: 20, precision: 0.15 },
@@ -78,8 +78,27 @@ describe('predictions table helpers', () => {
       hits: 9,
       small: false,
     })
-    expect(evidenceFor(record, 'unknown')!.model).toBe('rule:a')
     expect(evidenceFor(record, 'rule:a')!.small).toBe(true)
+    const none = evidenceFor(record, 'trend:v3')!
+    expect(none).toMatchObject({ model: 'trend:v3', resolved: 0 })
+    expect(none.text).toBe('no predictions have resolved yet')
+  })
+
+  it('says a model has no results yet when it is listed without resolved predictions', () => {
+    const record = {
+      models: [{ model_version: 'trend:v2', hits: 0, resolved: 0, precision: null }],
+    } as never
+    expect(evidenceFor(record, 'trend:v2')!.resolved).toBe(0)
+  })
+
+  it('falls back to the first model with results only when the model is unknown', () => {
+    const record = {
+      models: [
+        { model_version: 'empty', hits: 0, resolved: 0, precision: null },
+        { model_version: 'rule:a', hits: 3, resolved: 20, precision: 0.15 },
+      ],
+    } as never
+    expect(evidenceFor(record, null)!.model).toBe('rule:a')
     expect(evidenceFor({ models: [] } as never, null)).toBeNull()
     expect(evidenceFor(null, null)).toBeNull()
   })

@@ -107,6 +107,16 @@ describe('predictions page', () => {
     expect(w.html()).not.toContain('uppercase text-text-secondary')
   })
 
+  it('does not borrow the record of another model when the predictions come from a model without results', () => {
+    record.value = {
+      models: [{ model_version: 'rule:old', hits: 3, resolved: 20, precision: 0.15 }],
+    }
+    const text = make().find('[data-test=evidence]').text()
+    expect(text).toContain('trend:v2')
+    expect(text).toContain('no predictions have resolved yet')
+    expect(text).not.toContain('3 of 20')
+  })
+
   it('works without a track record', () => {
     record.value = null
     expect(make().find('[data-test=evidence]').exists()).toBe(false)
