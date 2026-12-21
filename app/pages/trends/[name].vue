@@ -201,6 +201,8 @@
 </template>
 
 <script setup lang="ts">
+import type { TrendDetail } from '~/types'
+
 const route = useRoute()
 const { error: showError } = useToast()
 
@@ -219,21 +221,7 @@ useHead({ title: `${safeName} — TrendByte` })
 
 const granularity = ref('weekly')
 
-interface TrendDetailResponse {
-  trend: { name: string; score: number; sources: string[]; mentions: number; growth_pct: number }
-  history: { score: number; calculated_at: string }[]
-  posts: {
-    source: string
-    name: string
-    url: string
-    description: string
-    stars: number
-    collected_at: string
-  }[]
-  related: { name: string; score: number }[]
-}
-
-const { data, error, loading, refreshing, retry } = useApiRequest<TrendDetailResponse>(
+const { data, error, loading, refreshing, retry } = useApiRequest<TrendDetail>(
   `trend-${safeName}`,
   `/api/trends/${encodedName}`,
   { params: computed(() => ({ granularity: granularity.value })) },
