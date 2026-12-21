@@ -94,14 +94,14 @@
                   : 'text-text-secondary hover:text-text'
               "
               aria-haspopup="true"
-              :aria-expanded="toolsOpen"
+              :aria-expanded="openMenu === 'tools'"
               aria-controls="tools-menu"
-              @click="toolsOpen = !toolsOpen"
+              @click="toggleMenu('tools')"
             >
               Tools
               <svg
                 class="h-3 w-3 transition"
-                :class="{ 'rotate-180': toolsOpen }"
+                :class="{ 'rotate-180': openMenu === 'tools' }"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -115,7 +115,7 @@
               </svg>
             </button>
             <div
-              v-if="toolsOpen"
+              v-if="openMenu === 'tools'"
               id="tools-menu"
               class="glass-card border-border absolute top-full right-0 z-40 mt-2 w-48 border shadow-lg"
             >
@@ -129,7 +129,7 @@
                       ? 'text-accent bg-accent/10'
                       : 'text-text-secondary hover:bg-surface-hover hover:text-text'
                   "
-                  @click="toolsOpen = false"
+                  @click="openMenu = null"
                 >
                   {{ item.label }}
                 </NuxtLink>
@@ -141,6 +141,56 @@
                   {{ item.label }}
                 </button>
               </template>
+            </div>
+          </div>
+          <div ref="aboutRef" class="relative">
+            <button
+              class="flex items-center gap-1 transition"
+              :class="
+                aboutItems.some((i) => isActive(i.to))
+                  ? 'text-accent font-semibold'
+                  : 'text-text-secondary hover:text-text'
+              "
+              aria-haspopup="true"
+              :aria-expanded="openMenu === 'about'"
+              aria-controls="about-menu"
+              @click="toggleMenu('about')"
+            >
+              About
+              <svg
+                class="h-3 w-3 transition"
+                :class="{ 'rotate-180': openMenu === 'about' }"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+            <div
+              v-if="openMenu === 'about'"
+              id="about-menu"
+              class="glass-card border-border absolute top-full right-0 z-40 mt-2 w-40 border shadow-lg"
+            >
+              <NuxtLink
+                v-for="item in aboutItems"
+                :key="item.to"
+                :to="item.to"
+                class="block w-full px-4 py-2 text-left text-sm transition"
+                :class="
+                  isActive(item.to)
+                    ? 'text-accent bg-accent/10'
+                    : 'text-text-secondary hover:bg-surface-hover hover:text-text'
+                "
+                @click="openMenu = null"
+              >
+                {{ item.label }}
+              </NuxtLink>
             </div>
           </div>
           <button
@@ -200,6 +250,19 @@
           @click="menuOpen = false"
         >
           {{ link.label }}
+        </NuxtLink>
+        <span class="text-text-muted mt-2 px-2 text-xs font-semibold">About</span>
+        <NuxtLink
+          v-for="item in aboutItems"
+          :key="item.to"
+          :to="item.to"
+          class="rounded px-2 py-1 transition"
+          :class="
+            isActive(item.to) ? 'text-accent bg-surface font-semibold' : 'text-text-secondary'
+          "
+          @click="menuOpen = false"
+        >
+          {{ item.label }}
         </NuxtLink>
         <span class="text-text-muted mt-2 px-2 text-xs font-semibold">Tools</span>
         <template v-for="item in toolsItems" :key="item.label">
@@ -268,11 +331,12 @@
 <script setup lang="ts">
 const route = useRoute()
 const menuOpen = ref(false)
-const toolsOpen = ref(false)
+const openMenu = ref<'tools' | 'about' | null>(null)
 const showExportModal = ref(false)
 const navHidden = ref(false)
 let lastScrollY = 0
 const toolsRef = ref<HTMLElement | null>(null)
+const aboutRef = ref<HTMLElement | null>(null)
 const { status } = useStatus()
 const { isDark, toggle: toggleTheme, init: initTheme } = useTheme()
 
@@ -283,12 +347,14 @@ const onScroll = () => {
 }
 
 const onDocumentClick = (e: MouseEvent) => {
-  if (toolsOpen.value && !toolsRef.value?.contains(e.target as Node)) toolsOpen.value = false
+  const target = e.target as Node
+  if (openMenu.value && !toolsRef.value?.contains(target) && !aboutRef.value?.contains(target))
+    openMenu.value = null
 }
 
 const onKeydown = (e: KeyboardEvent) => {
   if (e.key !== 'Escape') return
-  toolsOpen.value = false
+  openMenu.value = null
   menuOpen.value = false
 }
 
@@ -309,7 +375,7 @@ watch(
   () => route.fullPath,
   () => {
     menuOpen.value = false
-    toolsOpen.value = false
+    openMenu.value = null
   },
 )
 
@@ -319,8 +385,11 @@ const navLinks = [
   { to: '/trends', label: 'Trends' },
   { to: '/predictions', label: 'Predictions' },
   { to: '/categories', label: 'Categories' },
-  { to: '/track-record', label: 'Track record' },
-  { to: '/about', label: 'About the data' },
+]
+
+const aboutItems = [
+  { to: '/about', label: 'The data' },
+  { to: '/track-record', label: 'Results' },
 ]
 
 const toolsItems = [
@@ -330,6 +399,10 @@ const toolsItems = [
   { to: '', label: 'Export Trends', action: true },
 ]
 
+const toggleMenu = (name: 'tools' | 'about') => {
+  openMenu.value = openMenu.value === name ? null : name
+}
+
 const isActive = (path: string) => {
   if (path === '/') return route.path === '/'
   return route.path.startsWith(path)
@@ -338,7 +411,7 @@ const isActive = (path: string) => {
 const handleToolClick = (item: (typeof toolsItems)[number]) => {
   if (item.action) {
     showExportModal.value = true
-    toolsOpen.value = false
+    openMenu.value = null
     menuOpen.value = false
   }
 }
