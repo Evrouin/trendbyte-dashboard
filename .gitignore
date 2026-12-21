@@ -42,3 +42,6 @@ Thumbs.db
 
 # Local docs
 docs/
+
+# Vercel build output
+.vercel/

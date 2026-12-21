@@ -63,6 +63,12 @@ export default defineNuxtConfig({
     pageTransition: { name: 'page', mode: 'out-in' },
   },
 
+  nitro: {
+    // The proxy talks to the API and database in Asia, so run it near them. Without this
+    // Vercel defaults to US East and adds a cross-continent hop to every request.
+    vercel: { functions: { regions: ['sin1'] } },
+  },
+
   typescript: {
     strict: true,
   },
