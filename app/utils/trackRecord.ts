@@ -21,17 +21,62 @@ export const formatHitCounts = (
   return `${hits} of ${resolved} resolved, ${pct}`
 }
 
-/** Weekly points as chart labels and percent values. Weeks without a precision are left out, since 0 would read as "every prediction missed". */
+/** Below this many resolved predictions a percentage is provisional. */
+export const SMALL_SAMPLE = 30
+
+/** Recent predictions shown before "Show all". */
+export const RECENT_LIMIT = 10
+
+export const isSmallSample = (resolved: number): boolean => resolved < SMALL_SAMPLE
+
+type Week = { week: string; resolved: number; hits: number; precision: number | null }
+
+/** Weeks that have a precision. Weeks without one are left out, since 0 would read as "every prediction missed". */
+export const weeklyChartPoints = <T extends { precision: number | null }>(weekly: T[]): T[] =>
+  weekly.filter((w) => isNum(w.precision))
+
+/** Weekly points as chart labels and percent values. */
 export const weeklyChartSeries = (
   weekly: { week: string; precision: number | null }[],
 ): { labels: string[]; values: number[] } => {
-  const points = weekly.filter((w) => isNum(w.precision))
+  const points = weeklyChartPoints(weekly)
   return {
     labels: points.map((w) => w.week),
     values: points.map((w) => Number(((w.precision as number) * 100).toFixed(1))),
   }
 }
 
-/** Text for one weekly row, for the chart's text alternative. */
+/** Text for one weekly row. */
 export const formatWeek = (w: { week: string; resolved: number; hits: number }): string =>
   `${w.week}: ${w.hits} of ${w.resolved} hit`
+
+/** Short summary of the plotted weeks, used as the chart's aria-label. */
+export const chartSummary = (title: string, weekly: Week[], baseRate: number | null): string => {
+  const points = weeklyChartPoints(weekly)
+  const parts = points.map((w) => `${w.week} ${formatRatio(w.precision)}`)
+  const base = isNum(baseRate) ? `. Base rate ${formatRatio(baseRate)}` : ''
+  return `${title}: ${parts.length ? parts.join(', ') : 'no weeks with a precision'}${base}`
+}
+
+/** Formats a timestamp or YYYY-MM-DD date, for example `Dec 21, 2026`. Invalid values give `n/a`. */
+export const formatDate = (value: string | null | undefined): string => {
+  if (!value) return NOT_AVAILABLE
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return NOT_AVAILABLE
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+export type OutcomeKind = 'hit' | 'miss' | 'pending' | 'unknown'
+
+/** Icon kind and label for an API outcome. Unknown values show the raw string. */
+export const outcomeInfo = (outcome: string): { kind: OutcomeKind; label: string } => {
+  if (outcome === 'trended') return { kind: 'hit', label: 'Trended' }
+  if (outcome === 'not_trended') return { kind: 'miss', label: 'Did not trend' }
+  if (outcome === 'pending') return { kind: 'pending', label: 'Pending' }
+  return { kind: 'unknown', label: String(outcome) }
+}
