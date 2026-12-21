@@ -1,38 +1,60 @@
 <template>
-  <details v-if="rows.length" class="glass-card mb-8 p-4 text-sm">
-    <summary class="text-text-secondary hover:text-accent cursor-pointer font-medium transition">
-      How is this score calculated?
-    </summary>
-    <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-      <div
-        v-for="row in rows"
-        :key="row.key"
-        class="border-border-subtle flex items-baseline justify-between gap-3 border-b pb-1"
-      >
-        <dt class="text-text-secondary">{{ row.label }}</dt>
-        <dd class="text-text font-semibold" :data-key="row.key">{{ row.value }}</dd>
-      </div>
-    </dl>
-    <NuxtLink to="/about" class="text-accent mt-3 inline-block text-xs hover:underline">
-      See how the score is built on the About page
-    </NuxtLink>
-  </details>
+  <div v-if="rows.length" data-test="breakdown">
+    <DataTable
+      :columns="columns"
+      :rows="rows"
+      row-key="key"
+      dense
+      caption="How the score for this technology was reached this week."
+      aria-label="Score breakdown"
+    />
+    <p class="mt-3 text-sm">
+      <NuxtLink to="/about#score" class="text-accent hover:underline">
+        How the score is built
+      </NuxtLink>
+    </p>
+  </div>
 </template>
 
 <script setup lang="ts">
-import type { TrendBreakdown } from '~/types'
+import { computed } from 'vue'
+import type { TrendBreakdown } from '../types'
+import DataTable, { type DataTableColumn } from './DataTable.vue'
 
 const props = defineProps<{ breakdown: TrendBreakdown | null | undefined }>()
 
-const ROWS: { key: keyof TrendBreakdown; label: string }[] = [
-  { key: 'recent_mentions', label: 'Mentions this week' },
-  { key: 'previous_mentions', label: 'Mentions previous week' },
-  { key: 'expected_weekly', label: 'Expected mentions per week' },
-  { key: 'lift', label: 'Lift' },
-  { key: 'diversity', label: 'Source diversity' },
-  { key: 'quality', label: 'Quality' },
-  { key: 'active_days', label: 'Active days' },
-  { key: 'sources', label: 'Sources' },
+// The meaning column says what each figure measures. The formula itself lives on the About page.
+const ROWS: { key: keyof TrendBreakdown; label: string; meaning: string }[] = [
+  { key: 'recent_mentions', label: 'Mentions, recent', meaning: 'Mentions in the recent window.' },
+  {
+    key: 'previous_mentions',
+    label: 'Mentions, previous',
+    meaning: 'Mentions in the window before it.',
+  },
+  {
+    key: 'expected_weekly',
+    label: 'Expected per week',
+    meaning: 'Mentions per week expected from its own history.',
+  },
+  { key: 'lift', label: 'Lift', meaning: 'How far recent mentions run above that expectation.' },
+  {
+    key: 'diversity',
+    label: 'Source diversity',
+    meaning: 'How many different sources mention it.',
+  },
+  { key: 'quality', label: 'Quality', meaning: 'How strong the sources that mention it are.' },
+  {
+    key: 'active_days',
+    label: 'Active days',
+    meaning: 'Days in the recent window with at least one mention.',
+  },
+  { key: 'sources', label: 'Sources', meaning: 'Where the mentions come from.' },
+]
+
+const columns: DataTableColumn[] = [
+  { key: 'label', label: 'Component' },
+  { key: 'value', label: 'Value', numeric: true },
+  { key: 'meaning', label: 'Meaning', hideBelow: 'sm' },
 ]
 
 const format = (value: unknown): string | null => {
@@ -41,12 +63,13 @@ const format = (value: unknown): string | null => {
   return null
 }
 
+/** Only keys the API returned are shown. A missing key is skipped, never printed as empty. */
 const rows = computed(() => {
   const b = props.breakdown
   if (!b) return []
-  return ROWS.flatMap(({ key, label }) => {
+  return ROWS.flatMap(({ key, label, meaning }) => {
     const value = format(b[key])
-    return value === null ? [] : [{ key, label, value }]
+    return value === null ? [] : [{ key, label, value, meaning }]
   })
 })
 </script>
