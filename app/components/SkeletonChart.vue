@@ -1,6 +1,6 @@
 <template>
   <div
-    class="glass-card flex animate-pulse items-end gap-3 p-6"
+    class="border-border flex animate-pulse items-end gap-3 border-y p-4"
     :style="{ height: height }"
     aria-hidden="true"
   >

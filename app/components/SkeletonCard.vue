@@ -1,5 +1,5 @@
 <template>
-  <div class="glass-card animate-pulse" :class="padding" aria-hidden="true">
+  <div class="border-border animate-pulse border-y" :class="padding" aria-hidden="true">
     <div class="bg-surface-hover mb-2 h-3 w-20 rounded" />
     <div class="bg-surface-hover h-5 w-28 rounded" :class="lines > 2 ? 'mb-1' : ''" />
     <div v-if="lines > 2" class="bg-surface-hover mt-2 h-3 w-24 rounded" />

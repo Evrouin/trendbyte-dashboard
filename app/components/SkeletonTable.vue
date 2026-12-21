@@ -1,5 +1,5 @@
 <template>
-  <div class="glass-card animate-pulse overflow-hidden" aria-hidden="true">
+  <div class="border-border animate-pulse overflow-hidden border-y" aria-hidden="true">
     <div class="border-border flex gap-4 border-b px-5 py-3">
       <div v-for="c in cols" :key="c" class="bg-surface-hover h-3 flex-1 rounded" />
     </div>
