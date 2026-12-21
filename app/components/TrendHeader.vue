@@ -36,18 +36,15 @@
       <Stat
         label="Mentions"
         :value="formatCount(recent ?? trend.mentions)"
-        :caption="previous !== null ? `${formatCount(previous)} the week before` : undefined"
+        :caption="previous !== null ? `${formatCount(previous)} in the week before` : undefined"
       />
       <Stat label="Phase" :value="phase" />
-      <Stat
-        v-if="rank"
-        label="Rank"
-        :value="`${rank} of ${rankOf}`"
-        caption="Among the top technologies on the Trends page"
-      />
     </StatStrip>
 
-    <p class="text-text-muted mt-3 text-xs tabular-nums" data-test="updated">
+    <p v-if="rank" class="text-text-secondary mt-4 text-sm tabular-nums" data-test="rank">
+      Rank {{ rank }} of {{ rankOf }} among the top technologies on the Trends page.
+    </p>
+    <p class="text-text-muted mt-2 text-xs tabular-nums" data-test="updated">
       Updated {{ formatDateUTC(trend.calculated_at) }} UTC, score version {{ trend.score_version }}
     </p>
 

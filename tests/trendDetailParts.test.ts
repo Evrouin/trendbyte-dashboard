@@ -55,13 +55,13 @@ describe('TrendHeader', () => {
     expect(text).toContain('/ 100')
     expect(text).toContain('+12.3%')
     expect(text).toContain('17')
-    expect(text).toContain('4 the week before')
+    expect(text).toContain('4 in the week before')
   })
 
   it('shows stable as text and labels the rank honestly', () => {
     const text = header().text()
     expect(text).toContain('Stable')
-    expect(text).toContain('4 of 30')
+    expect(text).toContain('Rank 4 of 30')
     expect(text).toContain('top technologies on the Trends page')
     expect(header(detail(), null, null).text()).not.toContain('Rank')
   })

@@ -154,7 +154,7 @@ describe('trend detail page', () => {
     status.value = 'ok'
     data.value = detail()
     const w = make()
-    expect(w.text()).toContain('1 of 2')
+    expect(w.text()).toContain('Rank 1 of 2')
     expect(w.findAll('[data-test=toc-link]')).toHaveLength(5)
   })
 
