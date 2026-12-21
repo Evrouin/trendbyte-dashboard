@@ -1,221 +1,147 @@
 <template>
-  <LoadingRegion
-    :loading="loading"
-    :refreshing="refreshing"
-    :error="pageError"
-    :empty="!data?.trend"
-    @retry="retry"
-  >
-    <template #skeleton>
-      <div aria-hidden="true">
-        <div class="bg-surface-hover mb-4 h-4 w-28 animate-pulse rounded" />
-        <div class="bg-surface-hover mb-3 h-9 w-56 animate-pulse rounded" />
-        <div class="bg-surface-hover mb-8 h-4 w-80 max-w-full animate-pulse rounded" />
-        <div class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <SkeletonChart class="lg:col-span-2" height="350px" />
-          <SkeletonChart height="300px" />
-        </div>
-        <div class="grid gap-4 md:grid-cols-3">
-          <SkeletonCard v-for="n in 3" :key="n" :lines="4" padding="p-5" />
-        </div>
-      </div>
-    </template>
-
-    <template #empty>
-      <NotFoundState
-        v-if="notFound"
-        title="Technology not found"
-        :message="`We have no data for '${safeName}'. It may be misspelled or not tracked yet.`"
-        back-to="/trends"
-        back-label="Back to trends"
-      />
-      <div v-else class="py-20 text-center">
-        <p class="text-text-secondary text-lg">No trend data available yet for this technology.</p>
-        <NuxtLink to="/trends" class="text-accent mt-4 inline-block text-sm hover:underline">
-          &larr; Back to trends
-        </NuxtLink>
-      </div>
-    </template>
-
-    <div v-if="data?.trend">
-      <div class="mb-4 flex items-center justify-between">
-        <NuxtLink to="/trends" class="text-text-secondary hover:text-accent text-sm transition">
-          &larr; Back to trends
-        </NuxtLink>
-        <button
-          class="text-text-secondary hover:text-accent relative text-sm transition"
-          @click="share"
-        >
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
-            />
-          </svg>
-          <span
-            v-if="copied"
-            class="text-accent absolute top-1/2 right-full mr-2 -translate-y-1/2 text-xs whitespace-nowrap"
-          >
-            Copied
-          </span>
-        </button>
-      </div>
-
-      <h1 class="mb-2 flex items-center gap-2 text-3xl font-extrabold">
-        <TechIcon :name="data.trend.name" size="md" /> {{ data.trend.name }}
-      </h1>
-      <div class="text-text-secondary mb-8 flex flex-wrap items-center gap-4 text-sm">
-        <span title="How strongly this technology is emerging, from 0 (quiet) to 100 (surging).">
-          Emergence score (0-100): {{ Math.round(data.trend.score) }}
-        </span>
-        <span>Growth: {{ formatGrowth(data.trend.growth_pct) }}</span>
-        <span>Sources: {{ data.trend.sources.join(', ') }}</span>
-        <TrendBadges
-          :sources="data.trend.sources"
-          :growth-pct="data.trend.growth_pct"
-          :lifecycle="lifecycle?.phase"
-        />
-      </div>
-
-      <p v-if="data.explanation" class="text-text-secondary mb-4 text-sm">
-        {{ data.explanation }}
-      </p>
-
-      <ScoreBreakdown :breakdown="data.breakdown" />
-
-      <p class="text-text-secondary mb-8 text-sm">
-        {{ data.trend.name }} has {{ data.trend.mentions }} mentions across
-        {{ data.trend.sources.length }} sources with a score of
-        {{ Math.round(data.trend.score) }}
-      </p>
-
-      <div class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section
-          v-if="data.history.length"
-          class="glass-card h-[250px] overflow-hidden p-4 md:h-[350px] md:p-6 lg:col-span-2"
-        >
-          <div class="mb-3 flex gap-1">
-            <button
-              v-for="g in ['daily', 'weekly', 'monthly']"
-              :key="g"
-              class="rounded px-2.5 py-1 text-xs font-medium transition"
-              :class="
-                granularity === g
-                  ? 'bg-accent/20 text-accent'
-                  : 'text-text-secondary hover:text-text'
-              "
-              @click="granularity = g"
-            >
-              {{ g.charAt(0).toUpperCase() + g.slice(1) }}
-            </button>
-          </div>
-          <ClientOnly>
-            <LineChart
-              :labels="
-                data.history.map((h) => {
-                  const d = new Date(h.calculated_at)
-                  return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}`
-                })
-              "
-              :values="data.history.map((h) => Math.round(h.score))"
-              title="Score Over Time"
-            />
-            <template #fallback>
-              <div class="bg-surface-hover h-full animate-pulse rounded-lg" aria-hidden="true" />
-            </template>
-          </ClientOnly>
-        </section>
-
-        <section
-          v-if="sourceBreakdown.labels.length"
-          class="glass-card flex min-h-[250px] flex-col overflow-hidden p-6 md:h-[300px]"
-        >
-          <h3 class="text-text-secondary mb-2 text-xs font-semibold uppercase">Source Breakdown</h3>
-          <ClientOnly>
-            <div class="min-h-0 flex-1">
-              <PieChart :labels="sourceBreakdown.labels" :values="sourceBreakdown.values" />
-            </div>
-            <template #fallback>
-              <div
-                class="bg-surface-hover min-h-0 flex-1 animate-pulse rounded-lg"
-                aria-hidden="true"
-              />
-            </template>
-          </ClientOnly>
-        </section>
-      </div>
-
-      <section v-if="data.posts?.length" class="mb-10">
-        <h2 class="mb-4 text-xl font-bold">Top Posts</h2>
-        <div class="mb-4 grid gap-4 md:grid-cols-3">
-          <a
-            v-for="post in data.posts.slice(0, 3)"
-            :key="post.url"
-            :href="post.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="glass-card hover:border-accent/30 flex flex-col justify-between p-5 transition"
-          >
-            <p class="line-clamp-3 leading-snug font-medium">{{ post.description || post.url }}</p>
-            <div class="text-text-muted mt-3 flex items-center gap-2 text-xs">
-              <span class="border-border-subtle rounded border px-1.5 py-0.5">{{
-                post.source
-              }}</span>
-              <span v-if="post.stars" class="font-semibold">{{ post.stars }} pts</span>
-            </div>
-          </a>
-        </div>
-        <div v-if="data.posts.length > 3" class="glass-card overflow-hidden">
-          <a
-            v-for="post in data.posts.slice(3)"
-            :key="post.url"
-            :href="post.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="border-border hover:bg-surface-hover flex items-center gap-3 border-b px-5 py-3 transition last:border-0"
-          >
-            <span
-              class="border-border-subtle text-text-muted shrink-0 rounded border px-1.5 py-0.5 text-[10px]"
-              >{{ post.source }}</span
-            >
-            <span class="min-w-0 flex-1 truncate text-sm">{{ post.description || post.url }}</span>
-            <span v-if="post.stars" class="text-text-muted shrink-0 text-xs"
-              >{{ post.stars }} pts</span
-            >
-          </a>
-        </div>
-      </section>
-
-      <section v-if="data.related?.length" class="mb-10">
-        <h2 class="mb-4 text-xl font-bold">Related Trends</h2>
-        <div class="flex flex-wrap gap-2">
-          <NuxtLink
-            v-for="r in data.related"
-            :key="r.name"
-            :to="trendPath(r.name)"
-            class="glass-card hover:bg-surface-hover flex items-center gap-1.5 px-4 py-2 text-sm transition"
-          >
-            <TechIcon :name="r.name" size="sm" />
-            <span class="text-accent font-medium">{{ r.name }}</span>
-            <span
-              class="text-text-muted ml-2 text-xs"
-              title="Relatedness to this technology. Not an emergence score."
-              >{{ Number(r.score.toFixed(2)) }}</span
-            >
-          </NuxtLink>
-        </div>
-      </section>
+  <div>
+    <div v-if="status === 'loading' || status === 'idle'" aria-hidden="true" class="space-y-6">
+      <Skeleton h="h-10" />
+      <SkeletonCard :lines="4" padding="p-6" />
+      <SkeletonChart height="280px" />
     </div>
-  </LoadingRegion>
+
+    <EmptyState
+      v-else-if="status === 'notFound'"
+      :title="`No data for “${safeName}”`"
+      description="That technology is not tracked yet, or the name was spelled differently."
+      role="status"
+    >
+      <template #actions>
+        <button
+          v-for="a in alternatives"
+          :key="a"
+          type="button"
+          class="text-accent min-h-11 hover:underline md:min-h-0"
+          data-test="alternative"
+          @click="navigateTo(trendPath(a))"
+        >
+          Did you mean {{ a }}?
+        </button>
+        <NuxtLink to="/trends" class="text-accent hover:underline">Browse all trends</NuxtLink>
+      </template>
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="status === 'error'"
+      title="Could not load this technology"
+      :description="error?.message"
+      role="alert"
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="text-accent min-h-11 hover:underline md:min-h-0"
+          @click="retry"
+        >
+          Try again
+        </button>
+      </template>
+    </EmptyState>
+
+    <div v-else-if="data" class="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-12">
+      <PageToc :items="toc" />
+
+      <div class="max-w-4xl min-w-0">
+        <TrendHeader :detail="data" :rank="rank" :rank-of="rankOf" />
+
+        <div class="space-y-14">
+          <DocSection id="score" title="Score" number="1">
+            <ScoreBreakdown v-if="data.breakdown" :breakdown="data.breakdown" />
+            <p v-else class="text-text-muted text-sm">
+              No breakdown is available for this technology yet.
+            </p>
+          </DocSection>
+
+          <DocSection id="history" title="History" number="2">
+            <div class="mb-4">
+              <SegmentedControl
+                v-model="granularity"
+                group-label="History granularity"
+                :options="[
+                  { value: 'daily', label: 'Daily' },
+                  { value: 'weekly', label: 'Weekly' },
+                  { value: 'monthly', label: 'Monthly' },
+                ]"
+              />
+            </div>
+            <figure v-if="history.length > 1">
+              <div
+                class="h-56 sm:h-72"
+                :class="{ 'opacity-60': historyLoading }"
+                :aria-busy="historyLoading"
+              >
+                <ClientOnly>
+                  <LineChart
+                    :labels="labels"
+                    :values="values"
+                    :title="`${data.trend.name} score history`"
+                    unit="/ 100"
+                    :y-min="0"
+                    :y-max="100"
+                  />
+                  <template #fallback><SkeletonChart height="100%" /></template>
+                </ClientOnly>
+              </div>
+              <figcaption class="text-text-muted mt-2 text-xs" data-test="caption">
+                Figure 1. Emergence score of {{ data.trend.name }}, {{ granularity }}, {{ range }}.
+              </figcaption>
+              <details class="mt-4">
+                <summary class="text-accent cursor-pointer text-sm hover:underline">
+                  Show the values
+                </summary>
+                <div class="mt-3">
+                  <DataTable
+                    :columns="historyColumns"
+                    :rows="historyRows"
+                    row-key="key"
+                    dense
+                    aria-label="History values"
+                  />
+                </div>
+              </details>
+            </figure>
+            <EmptyState
+              v-else
+              title="Not enough history yet"
+              description="A trend line appears once there are at least two scores."
+            />
+          </DocSection>
+
+          <DocSection id="sources" title="Sources" number="3">
+            <SourcesTable :sources="sourceNames" :posts="data.posts ?? []" />
+          </DocSection>
+
+          <DocSection id="posts" title="Top posts" number="4">
+            <PostsTable :posts="data.posts ?? []" />
+          </DocSection>
+
+          <DocSection id="related" title="Related technologies" number="5">
+            <RelatedTable :related="data.related ?? []" />
+          </DocSection>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import type { TrendDetail } from '~/types'
+import type { DataTableColumn } from '~/components/DataTable.vue'
+import { queryEnum, useQueryState } from '~/composables/useQueryState'
+import { useTrendDetail } from '~/composables/useTrendDetail'
+import { useTrendDetails } from '~/composables/useTrendDetails'
+import { formatCount, formatDateUTC, formatScore } from '~/utils/formatTrend'
+import { rankByScore } from '~/utils/trendsList'
+import { didYouMean, historyLabels, historyRange } from '~/utils/techBrief'
+import { trendPath } from '~/utils/trendPath'
+import { trendSeoDescription } from '~/utils/trendSeo'
 
 const route = useRoute()
-const { error: showError } = useToast()
 
 const sanitizeParam = (param: string | string[] | undefined): string => {
   const raw = Array.isArray(param) ? (param[0] ?? '') : (param ?? '')
@@ -224,57 +150,93 @@ const sanitizeParam = (param: string | string[] | undefined): string => {
     .trim()
     .slice(0, 200)
 }
-
 const safeName = sanitizeParam(route.params.name)
-const encodedName = encodeURIComponent(safeName)
 
-useHead({ title: `${safeName} — TrendByte` })
+const { data, status, error, retry } = useTrendDetail(safeName)
+const { names: allNames } = useTechNames()
+const alternatives = computed(() => didYouMean(safeName, allNames.value))
 
-const granularity = ref('weekly')
+const toc = [
+  { id: 'score', title: 'Score' },
+  { id: 'history', title: 'History' },
+  { id: 'sources', title: 'Sources' },
+  { id: 'posts', title: 'Top posts' },
+  { id: 'related', title: 'Related' },
+]
 
-const { data, error, loading, refreshing, retry } = useApiRequest<TrendDetail>(
-  `trend-${safeName}`,
-  `/api/trends/${encodedName}`,
-  { params: computed(() => ({ granularity: granularity.value })) },
+// Rank is only known for technologies on the Trends page, so it is labelled that way.
+const RANK_LIMIT = 30
+const { data: top } = useApiRequest<{ trends: { name: string; score: number }[] }>(
+  'trend-rank',
+  '/api/trends',
+  { params: { days: 7, limit: RANK_LIMIT } },
+)
+const rank = computed(() => {
+  const list = top.value?.trends
+  if (!list?.length || !data.value) return null
+  return rankByScore(list as never)[data.value.trend.name] ?? null
+})
+const rankOf = computed(() => top.value?.trends?.length ?? null)
+
+// Weekly history comes with the page data. Other granularities load on their own and only
+// affect the chart.
+const granularity = useQueryState(
+  'view',
+  queryEnum(['daily', 'weekly', 'monthly'] as const, 'weekly'),
+)
+const otherNames = computed(() => (granularity.value === 'weekly' || !data.value ? [] : [safeName]))
+const { entries: other, pendingCount } = useTrendDetails(otherNames, {
+  granularity: computed(() => granularity.value),
+})
+const history = computed(() =>
+  granularity.value === 'weekly'
+    ? (data.value?.history ?? [])
+    : (other.value[safeName]?.data?.history ?? data.value?.history ?? []),
+)
+const historyLoading = computed(() => granularity.value !== 'weekly' && pendingCount.value > 0)
+
+const labels = computed(() => historyLabels(history.value))
+const values = computed(() => history.value.map((h) => Math.round(h.score)))
+const range = computed(() => historyRange(history.value))
+
+const historyColumns: DataTableColumn[] = [
+  { key: 'date', label: 'Date' },
+  { key: 'score', label: 'Score', numeric: true },
+  { key: 'mentions', label: 'Mentions', numeric: true },
+]
+const historyRows = computed(() =>
+  history.value.map((h) => ({
+    key: h.calculated_at,
+    date: formatDateUTC(h.calculated_at),
+    score: formatScore(h.score),
+    mentions: formatCount(h.mentions),
+  })),
 )
 
-// The detail response already carries the lifecycle, so no second request is needed.
-const lifecycle = computed(() => data.value?.lifecycle)
+const sourceNames = computed(
+  () => data.value?.breakdown?.sources ?? data.value?.trend.sources ?? [],
+)
 
-const notFound = computed(() => error.value?.kind === 'not-found')
-/** A 404 gets its own friendlier state, so only other errors use the generic error card. */
-const pageError = computed(() => (notFound.value ? null : error.value))
-
+const notFound = computed(() => status.value === 'notFound')
+const pageTitle = computed(() => `${data.value?.trend.name ?? safeName} — TrendByte`)
+const description = computed(() =>
+  data.value ? trendSeoDescription(data.value) : `Trend details for ${safeName}`,
+)
 useSeoMeta({
-  title: () =>
-    data.value?.trend ? `${data.value.trend.name} — TrendByte` : `${safeName} — TrendByte`,
-  description: () =>
-    data.value?.trend
-      ? `${data.value.trend.name} has a score of ${Math.round(data.value.trend.score)} across ${data.value.trend.sources.join(', ')}.`
-      : `Trend details for ${safeName}`,
+  title: pageTitle,
+  description,
+  ogTitle: pageTitle,
+  ogDescription: description,
+  ogType: 'website',
+  twitterCard: 'summary',
+  robots: computed(() => (notFound.value ? 'noindex' : undefined)),
 })
-
-const sourceBreakdown = computed(() => {
-  if (!data.value?.posts) return { labels: [], values: [] }
-  const counts: Record<string, number> = {}
-  for (const post of data.value.posts) {
-    counts[post.source] = (counts[post.source] || 0) + 1
-  }
-  return {
-    labels: Object.keys(counts),
-    values: Object.values(counts),
-  }
+useHead({
+  link: [
+    {
+      rel: 'canonical',
+      href: `https://trendbytedashboard.evrouin.com${trendPath(safeName)}`,
+    },
+  ],
 })
-
-const copied = ref(false)
-
-const share = async () => {
-  try {
-    await navigator.clipboard.writeText(window.location.href)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
-  } catch {
-    showError('Could not copy the link.')
-  }
-}
 </script>
