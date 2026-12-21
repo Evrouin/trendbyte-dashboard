@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { PREDICTIONS_EXPERIMENTAL } from '../app/utils/experimental'
 import { mount } from '@vue/test-utils'
 import PredictionCard from '../app/components/PredictionCard.vue'
 import type { Prediction } from '../app/types'
@@ -64,8 +65,8 @@ describe('PredictionCard', () => {
     expect(w.find('[data-test=probability]').text()).toBe('30%')
   })
 
-  it('shows the Experimental tag', () => {
-    expect(render({}).find('[data-test=experimental-tag]').exists()).toBe(true)
+  it('shows the Experimental tag only while the constant is on', () => {
+    expect(render({}).find('[data-test=experimental-tag]').exists()).toBe(PREDICTIONS_EXPERIMENTAL)
   })
 
   it('uses a distinct class per strength', () => {
