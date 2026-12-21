@@ -29,6 +29,7 @@
     <div
       v-if="open"
       :id="panelId"
+      ref="panel"
       role="dialog"
       aria-label="Choose a date range"
       class="border-border bg-bg-secondary absolute right-0 z-[60] mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border p-4 shadow-lg"
@@ -119,6 +120,7 @@ const PRESETS = [
 const panelId = `date-range-${Math.random().toString(36).slice(2, 8)}`
 const container = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
+const panel = ref<HTMLElement>()
 const open = ref(false)
 const custom = ref(false)
 const draftFrom = ref('')
@@ -196,10 +198,12 @@ const openPanel = () => {
   custom.value = !!props.modelValue.from && activePreset.value === null
   error.value = ''
   open.value = true
+  nextTick(() => panel.value?.querySelector<HTMLElement>('button, input')?.focus())
 }
 
 const close = (returnFocus: boolean) => {
   open.value = false
+  custom.value = false
   if (returnFocus) nextTick(() => trigger.value?.focus())
 }
 

@@ -284,7 +284,7 @@ const setMenu = (name: 'tools' | 'about', open: boolean) => {
 
 const onScroll = () => {
   const y = window.scrollY
-  navHidden.value = y > 60 && y > lastScrollY
+  navHidden.value = y > 60 && y > lastScrollY && !menuOpen.value && !openMenu.value
   lastScrollY = y
 }
 

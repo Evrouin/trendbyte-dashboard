@@ -13,8 +13,10 @@
       :aria-expanded="open"
       :aria-controls="panelId"
       data-test="menu-trigger"
-      @click="$emit('update:open', !open)"
+      @click="onTriggerClick"
       @keydown.down.prevent="openAndFocus('first')"
+      @keydown.enter.prevent="toggleFromKeyboard"
+      @keydown.space.prevent="toggleFromKeyboard"
     >
       {{ label }}
       <svg
@@ -98,6 +100,13 @@ const focusItem = (i: number) => {
   const list = menuItems()
   if (!list.length) return
   list[(i + list.length) % list.length]!.focus()
+}
+
+const onTriggerClick = () => emit('update:open', !props.open)
+
+const toggleFromKeyboard = () => {
+  if (props.open) emit('update:open', false)
+  else openAndFocus('first')
 }
 
 const openAndFocus = async (where: 'first' | 'last') => {
