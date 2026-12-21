@@ -1,5 +1,5 @@
 <template>
-  <div class="overflow-x-auto" :class="{ 'doc-table-scroll': stickyHeader }">
+  <div class="relative overflow-x-auto" :class="{ 'doc-table-scroll': stickyHeader }">
     <table
       class="doc-table"
       :class="{ 'doc-table-sticky': stickyHeader, 'doc-table-dense': dense }"

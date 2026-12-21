@@ -61,4 +61,11 @@ describe('DataTable', () => {
     })
     expect(w2.text()).toContain('React')
   })
+
+  it('is the positioned parent of its contents, so screen reader text cannot escape the scroll box', () => {
+    const w = make({ stickyHeader: true })
+    const root = w.element as HTMLElement
+    expect(root.classList.contains('relative')).toBe(true)
+    expect(root.classList.contains('doc-table-scroll')).toBe(true)
+  })
 })
