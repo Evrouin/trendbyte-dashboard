@@ -22,7 +22,7 @@
       :id="listId"
       role="listbox"
       :aria-label="`${label} suggestions`"
-      class="glass-card border-border bg-bg-secondary absolute z-10 mt-2 max-h-60 w-full overflow-y-auto border shadow-lg"
+      class="border-border bg-bg-secondary absolute z-10 mt-2 max-h-60 w-full overflow-y-auto rounded-lg border shadow-lg"
     >
       <li
         v-for="(s, i) in suggestions"

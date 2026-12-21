@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-[60vh] items-center justify-center px-4 py-10">
-    <div class="glass-card w-full max-w-lg p-8 text-center" role="alert">
+    <div class="border-border w-full max-w-lg border-y px-4 py-10 text-center" role="alert">
       <p class="text-accent text-6xl font-extrabold tracking-tight">{{ info.code }}</p>
       <h1 class="mt-3 text-2xl font-bold">{{ info.title }}</h1>
       <p class="text-text-secondary mt-2">{{ info.message }}</p>

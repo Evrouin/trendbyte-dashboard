@@ -3,15 +3,10 @@
     v-if="banner.kind !== 'none'"
     role="status"
     aria-live="polite"
-    class="glass-card text-text-secondary mb-4 flex items-start gap-3 border px-4 py-3 text-sm"
-    :class="banner.kind === 'stale' ? 'border-red/40' : 'border-yellow/40'"
+    class="text-text-secondary mb-6 border-l-4 py-1 pl-4 text-sm"
+    :class="banner.kind === 'stale' ? 'border-red' : 'border-yellow'"
   >
-    <span
-      class="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-      :class="banner.kind === 'stale' ? 'bg-red' : 'bg-yellow'"
-      aria-hidden="true"
-    />
-    <span>{{ banner.message }}</span>
+    {{ banner.message }}
   </div>
 </template>
 

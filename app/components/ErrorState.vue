@@ -1,11 +1,11 @@
 <template>
-  <div class="glass-card p-6 text-center" role="alert">
-    <p class="text-warning font-semibold">{{ info?.title ?? message }}</p>
+  <div class="border-border border-y px-4 py-8 text-center" role="alert">
+    <p class="text-text font-medium">{{ info?.title ?? message }}</p>
     <p v-if="info" class="text-text-secondary mt-1 text-sm">{{ error?.message }}</p>
     <p v-if="info?.help" class="text-text-muted mx-auto mt-2 max-w-md text-xs">{{ info.help }}</p>
     <button
       v-if="retry"
-      class="bg-accent/20 text-accent hover:bg-accent/30 mt-3 rounded-lg px-4 py-2 text-sm font-medium transition"
+      class="text-accent mt-3 min-h-11 text-sm hover:underline md:min-h-0"
       @click="$emit('retry')"
     >
       Try again

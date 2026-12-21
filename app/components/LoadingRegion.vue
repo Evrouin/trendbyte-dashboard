@@ -21,7 +21,7 @@
 
     <template v-else-if="empty">
       <slot name="empty">
-        <div class="glass-card text-text-muted p-8 text-center text-sm">
+        <div class="border-border text-text-muted border-y px-4 py-8 text-center text-sm">
           {{ emptyMessage }}
         </div>
       </slot>
@@ -30,11 +30,13 @@
     <div v-else>
       <p
         v-if="error"
-        class="text-warning mb-3 flex items-center justify-between gap-3 text-sm"
+        class="text-text-secondary mb-3 flex items-center justify-between gap-3 text-sm"
         role="alert"
       >
         <span>Could not refresh. Showing the last loaded data.</span>
-        <button class="text-accent hover:underline" @click="$emit('retry')">Try again</button>
+        <button class="text-accent min-h-11 hover:underline md:min-h-0" @click="$emit('retry')">
+          Try again
+        </button>
       </p>
       <div class="transition-opacity" :class="refreshing ? 'opacity-60' : ''">
         <slot />
