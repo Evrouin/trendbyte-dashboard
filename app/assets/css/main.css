@@ -76,12 +76,6 @@ html {
   backdrop-filter: blur(20px);
 }
 
-.glass-card-inner {
-  background: var(--color-surface-hover);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
-}
-
 /* Visible keyboard focus. Unlayered, so it also applies to elements using outline-none. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
@@ -160,6 +154,14 @@ canvas {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
   .animate-pulse {
     animation: none;
   }
@@ -214,6 +216,31 @@ canvas {
 
 .doc-table .num {
   text-align: right;
+}
+
+/* Sticky header: the wrapper scrolls, so the header sticks inside it. */
+.doc-table-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.doc-table-sticky th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-secondary);
+}
+
+.doc-table-dense td {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+.doc-table th .sortable-header {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 /* Key definition or note, set off by a rule on the left. */
