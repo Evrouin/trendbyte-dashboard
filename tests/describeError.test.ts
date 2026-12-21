@@ -9,6 +9,12 @@ describe('describeError', () => {
     expect(e.suggestions).toBe(true)
   })
 
+  it('a normalized not-found error from the trend API keeps the 404 treatment', () => {
+    const e = describeError({ statusCode: 404, data: { error: 'Trend not found' } })
+    expect(e.code).toBe('404')
+    expect(e.action).toBe('home')
+  })
+
   it('500 offers a retry', () => {
     const e = describeError({ statusCode: 500 })
     expect(e).toMatchObject({ code: '500', action: 'retry', title: 'Server error' })

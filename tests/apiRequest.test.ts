@@ -25,6 +25,17 @@ describe('normalizeApiError', () => {
     expect(normalizeApiError(httpError(400)).retryable).toBe(false)
   })
 
+  it('treats a 404 with an error body as a non-retryable not-found', () => {
+    const err = Object.assign(new Error('HTTP 404'), {
+      status: 404,
+      data: { error: 'Trend not found' },
+      response: { status: 404, headers: new Headers(), _data: { error: 'Trend not found' } },
+    })
+    const e = normalizeApiError(err)
+    expect(e.kind).toBe('not-found')
+    expect(e.retryable).toBe(false)
+  })
+
   it('detects network and timeout errors without a status', () => {
     expect(normalizeApiError(new TypeError('Failed to fetch')).kind).toBe('network')
     const timeout = Object.assign(new Error('signal timed out'), { name: 'TimeoutError' })
@@ -72,6 +83,14 @@ describe('apiRequest', () => {
   it('does not retry client errors', async () => {
     const fetcher = vi.fn().mockRejectedValue(httpError(404))
     await expect(apiRequest('/x', { fetcher, sleep })).rejects.toBeDefined()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry a 404 with the {"error": "Trend not found"} body', async () => {
+    const err = Object.assign(httpError(404), { data: { error: 'Trend not found' } })
+    const fetcher = vi.fn().mockRejectedValue(err)
+    const rejected = await apiRequest('/x', { fetcher, sleep }).catch((e) => e)
+    expect(normalizeApiError(rejected)).toMatchObject({ kind: 'not-found', retryable: false })
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
