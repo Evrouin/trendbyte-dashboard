@@ -23,6 +23,7 @@ export interface DetailEntry {
 }
 
 const TTL = 5 * 60 * 1000
+const ERROR_BACKOFF = 30 * 1000
 
 interface CacheEntry extends DetailEntry {
   at: number
@@ -80,8 +81,11 @@ export function useTrendDetails(
 
   const wanted = () => new Set(toValue(names).map((n) => n.trim().toLowerCase()))
   const consumer: Consumer = { wants: wanted, limit }
-  consumers.add(consumer)
-  onScopeDispose(() => consumers.delete(consumer))
+  // The server never fetches, and it would never run the cleanup either, so it does not register.
+  if (isClient()) {
+    consumers.add(consumer)
+    onScopeDispose(() => consumers.delete(consumer))
+  }
   const gran = () => toValue(opts.granularity)
 
   const load = (name: string, force = false): Promise<void> => {
@@ -96,6 +100,9 @@ export function useTrendDetails(
       (hit.status === 'ok' || hit.status === 'notFound') &&
       Date.now() - hit.at < TTL
     )
+      return Promise.resolve()
+    // A name that just failed is not asked for again on every list change. Retry does force it.
+    if (!force && hit?.status === 'error' && Date.now() - hit.at < ERROR_BACKOFF)
       return Promise.resolve()
     const running = inflight.get(key)
     if (running) return running

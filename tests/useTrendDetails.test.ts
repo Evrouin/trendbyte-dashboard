@@ -129,4 +129,18 @@ describe('useTrendDetails', () => {
     await new Promise((r) => setTimeout(r, 80))
     expect(peak).toBe(2)
   })
+
+  it('does not re-request a name that just failed when the list changes', async () => {
+    apiRequest.mockImplementation(async (url: string) => {
+      if (url.endsWith('/broken')) throw Object.assign(new Error('x'), { status: 503 })
+      return detail(url)
+    })
+    const names = ref(['broken'])
+    useTrendDetails(names)
+    await settle()
+    names.value = ['broken', 'react']
+    await settle()
+    const brokenCalls = apiRequest.mock.calls.filter((c) => c[0].endsWith('/broken')).length
+    expect(brokenCalls).toBe(1)
+  })
 })
