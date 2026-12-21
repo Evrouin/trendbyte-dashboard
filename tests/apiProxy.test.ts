@@ -5,6 +5,7 @@ import {
   parseApiSegments,
   isAllowedPath,
   clientIpHeaders,
+  pickClientIp,
 } from '../server/utils/apiProxy'
 
 const SECRET = 'test-secret'
@@ -245,5 +246,22 @@ describe('proxyApiRequest guards', () => {
     expect(parseApiSegments('/api/trends/pytorch')).toEqual(['trends', 'pytorch'])
     expect(parseApiSegments('/api/trends//x')).toBeNull()
     expect(parseApiSegments('/api/trends/%5Cx')).toBeNull()
+  })
+})
+
+describe('pickClientIp', () => {
+  it('prefers x-real-ip over the forwarded address', () => {
+    expect(pickClientIp('203.0.113.7', '198.51.100.2')).toBe('203.0.113.7')
+  })
+
+  it('falls back to the forwarded address when x-real-ip is missing or invalid', () => {
+    expect(pickClientIp(undefined, '198.51.100.2')).toBe('198.51.100.2')
+    expect(pickClientIp('garbage', '198.51.100.2')).toBe('198.51.100.2')
+    expect(pickClientIp('', '2001:db8::1')).toBe('2001:db8::1')
+  })
+
+  it('returns undefined when nothing is a valid IP', () => {
+    expect(pickClientIp(undefined, undefined)).toBeUndefined()
+    expect(pickClientIp('1.2.3.4:80', 'x')).toBeUndefined()
   })
 })

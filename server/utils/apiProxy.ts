@@ -42,6 +42,15 @@ export const parseApiSegments = (pathname: string): string[] | null => {
 export const clientIpHeaders = (ip: string | undefined): Record<string, string> =>
   ip && isIP(ip) ? { [CLIENT_IP_HEADER]: ip } : {}
 
+/**
+ * Picks the visitor's IP. Vercel sets `x-real-ip` itself, so it wins. The forwarded value is the
+ * fallback for other hosts. Both must be valid bare IPs, otherwise the header is not sent.
+ */
+export const pickClientIp = (
+  realIp: string | undefined,
+  forwardedIp: string | undefined,
+): string | undefined => [realIp?.trim(), forwardedIp?.trim()].find((ip) => ip && isIP(ip))
+
 export interface ProxyInput {
   method: string
   /** Request pathname, for example `/api/trends/pytorch`. */
