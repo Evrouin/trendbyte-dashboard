@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import sample from './fixtures/methodology.json'
 import AboutContent from '../app/components/AboutContent.vue'
-import PageToc from '../app/components/PageToc.vue'
 import DocSection from '../app/components/DocSection.vue'
 import type { MethodologyResponse } from '../app/types'
 
@@ -16,7 +15,7 @@ const FormulaView = {
 const mountIt = (d: MethodologyResponse = data) =>
   mount(AboutContent, {
     props: { data: d },
-    global: { components: { DocSection, FormulaView, PageToc } },
+    global: { components: { DocSection, FormulaView } },
   })
 
 describe('AboutContent', () => {
