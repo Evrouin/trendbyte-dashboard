@@ -1,15 +1,25 @@
 <template>
   <div>
-    <h1 class="mb-2 text-3xl font-extrabold">Rising Stars</h1>
-    <p class="text-text-secondary mb-8">
+    <h1 class="mb-2 flex flex-wrap items-center gap-3 text-3xl font-extrabold">
+      Rising Stars
+      <span
+        v-if="PREDICTIONS_EXPERIMENTAL"
+        class="bg-purple/20 text-purple rounded-full px-2 py-0.5 text-xs font-semibold"
+      >
+        Experimental
+      </span>
+    </h1>
+    <p class="text-text-secondary mb-2">
       Technologies showing early signs of trending, detected by our ML model.
     </p>
+    <p v-if="asOfText" class="text-text-muted mb-8 text-xs">Predictions from {{ asOfText }}</p>
+    <div v-else class="mb-8" />
 
     <LoadingRegion
       :loading="loading"
       :refreshing="refreshing"
       :error="error"
-      :empty="!highConfidence.length && !moderate.length"
+      :empty="!predictions.length"
       empty-message="No rising stars detected yet. Data accumulates after multiple pipeline runs."
       @retry="refresh"
     >
@@ -27,52 +37,27 @@
         <section v-if="highConfidence.length" class="mb-8">
           <h2 class="text-text-secondary mb-3 text-sm font-semibold uppercase">High Confidence</h2>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <NuxtLink
-              v-for="p in highConfidence"
-              :key="p.name"
-              :to="trendPath(p.name)"
-              class="glass-card hover:border-accent/30 flex items-start gap-4 p-5 transition"
-            >
-              <TechIcon :name="p.name" size="md" />
-              <div class="min-w-0 flex-1">
-                <p class="text-lg font-bold">{{ p.name }}</p>
-                <div class="mt-1 flex flex-wrap gap-1.5">
-                  <span
-                    v-for="signal in p.signals"
-                    :key="signal"
-                    class="border-border-subtle bg-surface-hover text-text-secondary rounded-md border px-2 py-0.5 text-xs"
-                  >
-                    {{ formatSignal(signal) }}
-                  </span>
-                </div>
-                <p class="text-text-muted mt-2 text-xs">
-                  Spotted {{ formatRelative(p.predicted_at) }}
-                </p>
-              </div>
-            </NuxtLink>
+            <PredictionCard
+              v-for="r in highConfidence"
+              :key="`${r.prediction.name}-${r.prediction.predicted_at}`"
+              :prediction="r.prediction"
+              :strength="r.strength"
+              :base-rate="meta.base_rate"
+            />
           </div>
         </section>
 
-        <section v-if="moderate.length">
+        <section v-if="others.length">
           <h2 class="text-text-secondary mb-3 text-sm font-semibold uppercase">Watch List</h2>
           <div class="glass-card overflow-hidden">
-            <NuxtLink
-              v-for="p in moderate"
-              :key="p.name"
-              :to="trendPath(p.name)"
-              class="border-border hover:bg-surface-hover flex items-center gap-3 border-b px-5 py-3 transition last:border-0"
-            >
-              <TechIcon :name="p.name" size="sm" />
-              <span class="font-medium">{{ p.name }}</span>
-              <div class="flex flex-wrap gap-1">
-                <span v-for="signal in p.signals" :key="signal" class="text-text-muted text-[10px]">
-                  {{ formatSignal(signal) }}
-                </span>
-              </div>
-              <span class="text-text-muted ml-auto text-xs">{{
-                formatRelative(p.predicted_at)
-              }}</span>
-            </NuxtLink>
+            <PredictionCard
+              v-for="r in others"
+              :key="`${r.prediction.name}-${r.prediction.predicted_at}`"
+              :prediction="r.prediction"
+              :strength="r.strength"
+              :base-rate="meta.base_rate"
+              variant="row"
+            />
           </div>
         </section>
       </div>
@@ -82,7 +67,8 @@
 
 <script setup lang="ts">
 useHead({ title: 'Rising Stars — TrendByte' })
-import { formatSignal } from '~/utils/formatSignal'
+import { withStrength, formatAsOf } from '~/utils/predictionStrength'
+import { PREDICTIONS_EXPERIMENTAL } from '~/utils/experimental'
 import { useTrendsStore, trendsKeys } from '~/stores/trends'
 
 const LIMIT = 20
@@ -94,18 +80,14 @@ const error = computed(() => store.errorFor(key))
 const loading = computed(() => !predictions.value.length && !error.value)
 const refreshing = computed(() => predictions.value.length > 0 && store.isLoading(key))
 
-const highConfidence = computed(() => predictions.value.filter((p) => p.confidence >= 0.6))
-const moderate = computed(() => predictions.value.filter((p) => p.confidence < 0.6))
+const meta = computed(() => store.getPredictionsMeta(LIMIT))
+const asOfText = computed(() => formatAsOf(meta.value.as_of))
+
+const ranked = computed(() => withStrength(predictions.value))
+const highConfidence = computed(() => ranked.value.filter((r) => r.strength === 'high'))
+const others = computed(() => ranked.value.filter((r) => r.strength !== 'high'))
 
 const refresh = () => store.fetchPredictions(LIMIT, true)
 
 onMounted(() => store.fetchPredictions(LIMIT))
-
-const formatRelative = (date: string) => {
-  const diff = Date.now() - new Date(date).getTime()
-  const days = Math.floor(diff / 86400000)
-  if (days === 0) return 'today'
-  if (days === 1) return 'yesterday'
-  return `${days}d ago`
-}
 </script>
