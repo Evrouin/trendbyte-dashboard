@@ -20,6 +20,8 @@ const props = defineProps<{
 const badges = computed(() => {
   const b: { label: string; class: string }[] = []
   if (props.lifecycle === 'rising') b.push({ label: 'Rising', class: 'bg-success/20 text-success' })
+  if (props.lifecycle === 'peaking')
+    b.push({ label: 'Peaking', class: 'bg-warning/20 text-warning' })
   if (props.lifecycle === 'declining') b.push({ label: 'Declining', class: 'bg-red/20 text-red' })
   if (props.isNew) b.push({ label: 'New', class: 'bg-purple/20 text-purple' })
   if ((props.sources?.length || 0) >= 4)
