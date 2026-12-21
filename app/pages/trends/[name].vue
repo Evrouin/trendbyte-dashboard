@@ -1,5 +1,6 @@
 <template>
   <div>
+    <h1 v-if="status !== 'ok'" class="sr-only">{{ safeName }}</h1>
     <div v-if="status === 'loading' || status === 'idle'" aria-hidden="true" class="space-y-6">
       <Skeleton h="h-10" />
       <SkeletonCard :lines="4" padding="p-6" />
@@ -70,7 +71,24 @@
                 ]"
               />
             </div>
-            <figure v-if="history.length > 1">
+            <SkeletonChart v-if="historyLoading && !history.length" height="280px" />
+            <EmptyState
+              v-else-if="historyFailed"
+              :title="`Could not load the ${granularity} history`"
+              role="alert"
+            >
+              <template #actions>
+                <button
+                  type="button"
+                  class="text-accent min-h-11 hover:underline md:min-h-0"
+                  data-test="history-retry"
+                  @click="retryOther(safeName)"
+                >
+                  Try again
+                </button>
+              </template>
+            </EmptyState>
+            <figure v-else-if="history.length > 1">
               <div
                 class="h-56 sm:h-72"
                 :class="{ 'opacity-60': historyLoading }"
@@ -185,15 +203,24 @@ const granularity = useQueryState(
   queryEnum(['daily', 'weekly', 'monthly'] as const, 'weekly'),
 )
 const otherNames = computed(() => (granularity.value === 'weekly' || !data.value ? [] : [safeName]))
-const { entries: other, pendingCount } = useTrendDetails(otherNames, {
+const {
+  entries: other,
+  pendingCount,
+  retry: retryOther,
+} = useTrendDetails(otherNames, {
   granularity: computed(() => granularity.value),
 })
+// Weekly history comes with the page. Daily and monthly never fall back to it, so the chart
+// and its caption always describe the same data.
 const history = computed(() =>
   granularity.value === 'weekly'
     ? (data.value?.history ?? [])
-    : (other.value[safeName]?.data?.history ?? data.value?.history ?? []),
+    : (other.value[safeName]?.data?.history ?? []),
 )
 const historyLoading = computed(() => granularity.value !== 'weekly' && pendingCount.value > 0)
+const historyFailed = computed(
+  () => granularity.value !== 'weekly' && other.value[safeName]?.status === 'error',
+)
 
 const labels = computed(() => historyLabels(history.value))
 const values = computed(() => history.value.map((h) => Math.round(h.score)))

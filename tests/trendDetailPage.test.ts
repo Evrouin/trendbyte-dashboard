@@ -28,8 +28,11 @@ vi.stubGlobal('watch', watch)
 vi.mock('../app/composables/useTrendDetail', () => ({
   useTrendDetail: () => ({ data, status, error: ref({ message: 'Server error' }), retry }),
 }))
+const other = ref<Record<string, unknown>>({})
+const otherPending = ref(0)
+const retryOther = vi.fn()
 vi.mock('../app/composables/useTrendDetails', () => ({
-  useTrendDetails: () => ({ entries: computed(() => ({})), pendingCount: ref(0) }),
+  useTrendDetails: () => ({ entries: other, pendingCount: otherPending, retry: retryOther }),
 }))
 vi.mock('../app/composables/useQueryState', async (orig) => {
   const real = await orig<typeof import('../app/composables/useQueryState')>()
@@ -108,8 +111,63 @@ beforeEach(() => {
   status.value = 'idle'
   data.value = null
   granularity.value = 'weekly'
+  other.value = {}
+  otherPending.value = 0
+  retryOther.mockClear()
   retry.mockClear()
   seo.mockClear()
+})
+
+describe('trend detail page history', () => {
+  it('never shows weekly points under a daily label while daily is loading', () => {
+    status.value = 'ok'
+    data.value = detail()
+    granularity.value = 'daily'
+    otherPending.value = 1
+    const w = make()
+    expect(w.find('[data-test=caption]').exists()).toBe(false)
+    expect(w.find('[data-test=chart]').exists()).toBe(false)
+  })
+
+  it('shows a retry when the daily history failed, not the weekly data', async () => {
+    status.value = 'ok'
+    data.value = detail()
+    granularity.value = 'monthly'
+    other.value = { Reactt: { status: 'error', data: null, error: null } }
+    const w = make()
+    expect(w.text()).toContain('Could not load the monthly history')
+    expect(w.find('[data-test=chart]').exists()).toBe(false)
+    await w.find('[data-test=history-retry]').trigger('click')
+    expect(retryOther).toHaveBeenCalledWith('Reactt')
+  })
+
+  it('shows the other granularity once it has loaded, labelled as such', () => {
+    status.value = 'ok'
+    data.value = detail()
+    granularity.value = 'daily'
+    other.value = {
+      Reactt: {
+        status: 'ok',
+        error: null,
+        data: {
+          history: [
+            { score: 10, mentions: 1, calculated_at: '2026-03-01T00:00:00Z' },
+            { score: 20, mentions: 1, calculated_at: '2026-03-02T00:00:00Z' },
+            { score: 30, mentions: 1, calculated_at: '2026-03-03T00:00:00Z' },
+          ],
+        },
+      },
+    }
+    const w = make()
+    expect(w.find('[data-test=caption]').text()).toContain('daily, Mar 1, 2026 to Mar 3, 2026')
+  })
+
+  it('has a heading even when there is no data to show', () => {
+    status.value = 'notFound'
+    expect(make().find('h1').text()).toBe('Reactt')
+    status.value = 'error'
+    expect(make().find('h1').exists()).toBe(true)
+  })
 })
 
 describe('trend detail page', () => {
