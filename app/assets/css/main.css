@@ -172,3 +172,53 @@ canvas {
     scroll-behavior: auto;
   }
 }
+
+/* Document style, used by the About and Track Record pages. */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-table caption {
+  caption-side: bottom;
+  padding-top: 0.5rem;
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.doc-table th {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.doc-table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  vertical-align: top;
+}
+
+.doc-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.doc-table .num {
+  text-align: right;
+}
+
+/* Key definition or note, set off by a rule on the left. */
+.doc-callout {
+  border-left: 3px solid var(--color-accent);
+  padding: 0.25rem 0 0.25rem 1rem;
+  color: var(--color-text-secondary);
+}
