@@ -44,13 +44,13 @@ describe('trackRecord utils', () => {
     expect(formatLift(2.5)).toBe('2.5x')
     expect(formatRatio(0)).toBe('0%')
   })
-  it('builds weekly series with 0 for null precision', () => {
+  it('leaves weeks without a precision out of the weekly series', () => {
     expect(
       weeklyChartSeries([
         { week: '2026-12-21', precision: 0.5 },
         { week: '2026-12-28', precision: null },
       ]),
-    ).toEqual({ labels: ['2026-12-21', '2026-12-28'], values: [50, 0] })
+    ).toEqual({ labels: ['2026-12-21'], values: [50] })
   })
 })
 

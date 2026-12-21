@@ -21,13 +21,16 @@ export const formatHitCounts = (
   return `${hits} of ${resolved} resolved, ${pct}`
 }
 
-/** Weekly points as chart labels and percent values; weeks without a precision plot as 0. */
+/** Weekly points as chart labels and percent values. Weeks without a precision are left out, since 0 would read as "every prediction missed". */
 export const weeklyChartSeries = (
   weekly: { week: string; precision: number | null }[],
-): { labels: string[]; values: number[] } => ({
-  labels: weekly.map((w) => w.week),
-  values: weekly.map((w) => (isNum(w.precision) ? Number((w.precision * 100).toFixed(1)) : 0)),
-})
+): { labels: string[]; values: number[] } => {
+  const points = weekly.filter((w) => isNum(w.precision))
+  return {
+    labels: points.map((w) => w.week),
+    values: points.map((w) => Number(((w.precision as number) * 100).toFixed(1))),
+  }
+}
 
 /** Text for one weekly row, for the chart's text alternative. */
 export const formatWeek = (w: { week: string; resolved: number; hits: number }): string =>
