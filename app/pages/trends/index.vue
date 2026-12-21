@@ -53,6 +53,17 @@
           <option value="name">Name</option>
         </select>
       </div>
+      <div class="md:hidden">
+        <label for="trend-dir" class="text-text-muted mb-1 block text-xs">Order</label>
+        <select
+          id="trend-dir"
+          v-model="dir"
+          class="border-border bg-surface text-text min-h-11 rounded-lg border px-3 py-2 text-sm"
+        >
+          <option value="desc">High to low</option>
+          <option value="asc">Low to high</option>
+        </select>
+      </div>
     </div>
 
     <LoadingRegion

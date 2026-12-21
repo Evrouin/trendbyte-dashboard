@@ -119,6 +119,7 @@ describe('trends list page', () => {
     expect(w.findAll('th button').length).toBeGreaterThanOrEqual(3)
     expect(w.find('[role=group][aria-label="Time window"]').exists()).toBe(true)
     expect(w.find('#trend-sort').exists()).toBe(true)
+    expect(w.find('#trend-dir').exists()).toBe(true)
   })
 
   it('has no glass cards, medals or duplicate mobile layout', () => {
