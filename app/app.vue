@@ -1,6 +1,6 @@
 <template>
   <div class="overflow-x-hidden">
-    <NuxtLoadingIndicator color="#58a6ff" />
+    <NuxtLoadingIndicator color="var(--color-accent)" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

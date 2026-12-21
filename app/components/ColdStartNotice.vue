@@ -2,7 +2,7 @@
   <Transition name="notice">
     <div
       v-if="isSlow"
-      class="glass-card border-accent/30 bg-bg-secondary text-text-secondary fixed bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-3rem)] -translate-x-1/2 items-center gap-3 px-4 py-2.5 text-sm shadow-lg"
+      class="border-border bg-bg-secondary text-text-secondary fixed bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-3rem)] -translate-x-1/2 items-center gap-3 rounded-lg border px-4 py-2.5 text-sm shadow-lg sm:bottom-6"
       role="status"
       aria-live="polite"
     >
