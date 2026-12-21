@@ -117,6 +117,11 @@ describe('predictions page', () => {
     expect(text).not.toContain('3 of 20')
   })
 
+  it('shows no record while there are no predictions, so it cannot change later', () => {
+    predictions.value = []
+    expect(make().find('[data-test=evidence]').exists()).toBe(false)
+  })
+
   it('works without a track record by saying nothing has resolved', () => {
     record.value = null
     expect(make().find('[data-test=evidence]').text()).toContain('no predictions have resolved yet')

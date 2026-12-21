@@ -305,7 +305,9 @@ const { data: record } = useApiRequest<TrackRecordResponse>('track-record', '/ap
   params: { days: 90 },
 })
 const evidence = computed(() =>
-  evidenceFor(record.value, risingList.value[0]?.model_version ?? null),
+  risingList.value.length
+    ? evidenceFor(record.value, risingList.value[0]?.model_version ?? null)
+    : null,
 )
 
 const weeklyRows = computed(() => weeklyHighlights(weekly.value))

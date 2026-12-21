@@ -67,8 +67,11 @@ const lead = computed(() =>
     ? `Technologies the model expects to gain momentum in the next ${horizon.value} days.`
     : 'Technologies the model expects to gain momentum soon.',
 )
+// Without predictions there is no model to describe, so no record is shown that could later change.
 const evidence = computed(() =>
-  evidenceFor(record.value, predictions.value[0]?.model_version ?? null),
+  predictions.value.length
+    ? evidenceFor(record.value, predictions.value[0]?.model_version ?? null)
+    : null,
 )
 
 onMounted(() => store.fetchPredictions(LIMIT))
