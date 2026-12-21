@@ -100,7 +100,11 @@ const { names: allNames } = useTechNames()
 const name = useQueryState('name', queryString())
 const typed = ref(name.value)
 
-const { data, status, error, retry } = useTrendDetail(name)
+const { data, status: rawStatus, error, retry } = useTrendDetail(name)
+// Loading starts after mount, so a name that has not started yet still shows the placeholder.
+const status = computed(() =>
+  name.value && rawStatus.value === 'idle' ? 'loading' : rawStatus.value,
+)
 
 const lookup = (n: string) => {
   const clean = n.trim()

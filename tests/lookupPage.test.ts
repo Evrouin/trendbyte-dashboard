@@ -102,6 +102,13 @@ describe('lookup page', () => {
     expect(retry).toHaveBeenCalled()
   })
 
+  it('shows the placeholder, not the empty prompt, while a chosen name has not started loading', () => {
+    nameRef.value = 'React'
+    status.value = 'idle'
+    const w = make()
+    expect(w.text()).not.toContain('Search for a technology')
+  })
+
   it('has no client-side lifecycle derivation', () => {
     expect(JSON.stringify(Page)).not.toContain('growth_pct > 10')
   })
