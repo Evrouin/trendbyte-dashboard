@@ -6,6 +6,10 @@ describe('formatSignal', () => {
     expect(formatSignal('new_multi_source')).toBe('New across multiple sources')
   })
 
+  it('formats the model signal', () => {
+    expect(formatSignal('model')).toBe('Predicted by trend model')
+  })
+
   it('formats multi_source_ prefix', () => {
     expect(formatSignal('multi_source_3')).toBe('Detected in 3 sources')
   })

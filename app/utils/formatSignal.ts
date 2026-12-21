@@ -1,6 +1,7 @@
 export const formatSignal = (signal: string): string => {
   const map: Record<string, string> = {
     new_multi_source: 'New across multiple sources',
+    model: 'Predicted by trend model',
   }
 
   if (map[signal]) return map[signal]
