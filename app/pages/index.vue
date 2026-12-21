@@ -87,7 +87,9 @@
               <TechIcon :name="weekly.most_discussed?.name || ''" size="sm" />
               {{ weekly.most_discussed?.name }}
             </p>
-            <p class="text-text-muted text-xs">{{ weekly.most_discussed?.mentions }} mentions</p>
+            <p class="text-text-muted text-xs">
+              {{ formatMentions(weekly.most_discussed?.mentions) }} mentions
+            </p>
           </NuxtLink>
           <NuxtLink
             :to="trendPath(weekly.rising_tool?.name || '')"
@@ -137,7 +139,7 @@
             <p class="mt-1 flex items-center gap-1.5 truncate text-lg font-bold">
               <TechIcon :name="weekly.faded.name" size="sm" /> {{ weekly.faded.name }}
             </p>
-            <p class="text-red text-xs">{{ formatGrowth(weekly.faded.growth_pct) }}</p>
+            <p class="text-red text-xs">{{ signedGrowth(weekly.faded.growth_pct) }}</p>
           </NuxtLink>
           <div
             v-else
@@ -177,7 +179,12 @@
               <TechIcon :name="monthly.big_mover.name" size="sm" />
               {{ monthly.big_mover.name }}
             </p>
-            <p class="text-success text-xs">+{{ monthly.big_mover.rank_change }} ranks</p>
+            <p
+              class="text-xs"
+              :class="monthly.big_mover.rank_change < 0 ? 'text-red' : 'text-success'"
+            >
+              {{ formatRankChange(monthly.big_mover.rank_change) }}
+            </p>
           </NuxtLink>
           <div class="glass-card p-5">
             <p class="text-text-secondary text-xs font-medium">Sustained Hype</p>
@@ -260,7 +267,7 @@
           <NuxtLink
             to="/news"
             class="glass-card tooltip hover:bg-surface-hover p-6 transition"
-            data-tooltip="Total collected data points"
+            data-tooltip="Active data sources"
           >
             <p class="text-3xl font-extrabold">
               <AnimatedCounter :value="stats?.active_sources?.length ?? 0" />
@@ -353,7 +360,7 @@
                     <TechIcon :name="trend.name" size="sm" /> {{ trend.name }}
                   </NuxtLink>
                 </td>
-                <td class="px-5 py-3">{{ Math.round(trend.mentions) }}</td>
+                <td class="px-5 py-3">{{ formatMentions(trend.mentions) }}</td>
                 <td class="px-5 py-3">{{ Math.round(trend.score) }}</td>
                 <td class="px-5 py-3">
                   <span
@@ -364,7 +371,7 @@
                         : 'bg-warning/20 text-warning'
                     "
                   >
-                    {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
+                    {{ signedGrowth(trend.growth_pct) }}
                   </span>
                 </td>
                 <td class="text-text-secondary px-5 py-3">{{ trend.sources.join(', ') }}</td>
@@ -398,7 +405,7 @@
                     <TechIcon :name="trend.name" size="sm" /> {{ trend.name }}
                   </p>
                   <p class="text-text-secondary text-xs">
-                    {{ trend.mentions }} mentions · {{ trend.sources.join(', ') }}
+                    {{ formatMentions(trend.mentions) }} mentions · {{ trend.sources.join(', ') }}
                   </p>
                 </div>
               </div>
@@ -414,7 +421,7 @@
                       : 'bg-warning/20 text-warning'
                   "
                 >
-                  {{ trend.growth_pct >= 0 ? '+' : '' }}{{ formatGrowth(trend.growth_pct) }}
+                  {{ signedGrowth(trend.growth_pct) }}
                 </span>
               </div>
             </NuxtLink>
@@ -466,23 +473,13 @@
 </template>
 
 <script setup lang="ts">
-import { formatGrowth } from '~/utils/formatGrowth'
+import { formatMentions, formatRankChange, formatVibe, signedGrowth } from '~/utils/overviewFormat'
 import { withStrength, formatAsOf } from '~/utils/predictionStrength'
 import { useTrendsStore, trendsKeys } from '~/stores/trends'
 
 useHead({ title: 'Dashboard — TrendByte' })
 
 const REFRESH_INTERVAL = 5 * 60 * 1000
-
-const signedGrowth = (val: number | undefined) =>
-  val && val > 0 ? `+${formatGrowth(val)}` : formatGrowth(val)
-
-const formatVibe = (val: number | undefined) => {
-  if (!val) return 'Neutral'
-  if (val > 0.2) return 'Positive'
-  if (val < -0.2) return 'Negative'
-  return 'Neutral'
-}
 
 const formatRelative = (date: string) => {
   const diff = Date.now() - new Date(date).getTime()
