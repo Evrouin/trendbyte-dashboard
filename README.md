@@ -8,15 +8,17 @@ Frontend for [TrendByte](https://github.com/Evrouin/trendbyte) — a tech trend 
 
 ## Pages
 
-| Route           | Description                                                                  |
-| --------------- | ---------------------------------------------------------------------------- |
-| `/`             | Dashboard with content cards, stats, trend chart, top trends, rising stars   |
-| `/news`         | Latest posts with source filter, search, and date range picker               |
-| `/trends`       | Full trend list with search, date filter, and CSV export                     |
-| `/trends/:name` | Trend detail with score history, lifecycle, source breakdown, related trends |
-| `/predictions`  | Rising Stars — emerging technologies with signals and detection dates        |
-| `/categories`   | Category breakdown with per-category trends                                  |
-| `/tools`        | Tech Lookup, Compare, Watchlist, Export Trends                               |
+| Route           | Description                                                                 |
+| --------------- | --------------------------------------------------------------------------- |
+| `/`             | Dashboard with content cards, stats, trend chart, top trends, rising stars  |
+| `/news`         | Latest posts with source filter, search, and date range picker              |
+| `/trends`       | Full trend list with search, date filter, and CSV export                    |
+| `/trends/:name` | Trend detail with score history, lifecycle, score breakdown, related trends |
+| `/predictions`  | Rising Stars: model predictions with strength, reasons and base rate        |
+| `/track-record` | How past predictions turned out: hits, precision, lift, weekly results      |
+| `/about`        | About the data: score formula, sources, models, coverage, review process    |
+| `/categories`   | Category breakdown with per-category trends                                 |
+| `/tools`        | Tech Lookup, Compare, Watchlist, Export Trends                              |
 
 ## Features
 
@@ -27,10 +29,13 @@ Frontend for [TrendByte](https://github.com/Evrouin/trendbyte) — a tech trend 
 - Custom date range picker component (calendar popup)
 - Dark/light mode toggle with localStorage persistence
 - Sticky navigation bar (hides on scroll down)
-- Loading skeletons during data fetch
+- Loading skeletons that mirror each page, a thin progress bar on refetch, and an "Updated X ago" indicator
+- Cold start handling for the free-tier API: a notice after 4 s, retries with backoff, and a warm-up ping on load
+- Error pages (404 and others) and per-section error states with retry
+- Stale-data banner driven by `/api/status`
+- Prediction strength labels, reasons, and an Experimental tag (one constant in `app/utils/experimental.ts`)
 - Responsive layout (card view on mobile, table on desktop)
-- HMAC request signing for API authentication
-- Error page with recovery options
+- Same-origin API proxy that signs requests with a server-only HMAC secret
 - Pinia store with 5-minute cache TTL for instant navigation
 - Animated counters on stat cards
 - Share button with clipboard copy
@@ -63,10 +68,21 @@ npm install
 npm run dev
 ```
 
-The API URL defaults to `https://trendbyte.evrouin.com`. Override with:
+The browser only calls this app's own `/api/*`. A server route (`server/api/[...path].get.ts`) signs each request with the HMAC secret and forwards it to the backend, along with the visitor's IP as `X-Client-IP`. Only GET requests to a fixed list of backend endpoints are allowed.
+
+Configure it with server-only environment variables (see `.env.example`):
+
+| Variable           | Description                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `NUXT_API_URL`     | Backend base URL. Defaults to `https://trendbyte.evrouin.com`.                                               |
+| `NUXT_HMAC_SECRET` | Shared secret used to sign requests. Must match the backend's `HMAC_SECRET`. Never expose it to the browser. |
+
+`NUXT_PUBLIC_API_URL` and `NUXT_PUBLIC_HMAC_SECRET` are still read as fallbacks, so older deployments keep working. Rename them when you can: the `NUXT_PUBLIC_` prefix means "sent to the browser" in Nuxt, and these values no longer are.
+
+For a local backend:
 
 ```
-NUXT_PUBLIC_API_URL=http://localhost:8000
+NUXT_API_URL=http://localhost:8000
 ```
 
 ## Scripts
