@@ -18,11 +18,11 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@pinia/nuxt": "^0.11.3",
+    "@pinia/nuxt": "^1.0.4",
     "@tailwindcss/vite": "^4.3.0",
     "chart.js": "^4.5.1",
     "nuxt": "^4.4.5",
-    "pinia": "^3.0.4",
+    "pinia": "^4.1.1",
     "tailwindcss": "^4.3.0",
     "vue": "^3.5.34",
     "vue-chartjs": "^5.3.3",
@@ -37,7 +37,7 @@
     "eslint-plugin-vue": "^10.9.1",
     "happy-dom": "^21.0.4",
     "prettier": "^3.5.3",
-    "prettier-plugin-tailwindcss": "^0.6.12",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.4.0",

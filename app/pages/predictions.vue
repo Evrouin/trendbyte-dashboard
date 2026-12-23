@@ -10,8 +10,8 @@
 
     <div v-if="evidence" class="doc-callout mb-8 text-sm" data-test="evidence">
       <p class="text-text">
-        Track record of <span class="font-mono text-xs">{{ evidence.model }}</span
-        >: {{ evidence.text }}.
+        Track record of <span class="font-mono text-xs">{{ evidence.model }}</span>:
+        {{ evidence.text }}.
         <NuxtLink to="/track-record" class="text-accent hover:underline">
           Full track record
         </NuxtLink>

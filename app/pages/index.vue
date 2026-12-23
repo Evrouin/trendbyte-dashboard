@@ -129,8 +129,8 @@
           >
         </template>
         <p v-if="evidence" class="text-text-secondary mb-4 text-sm" data-test="evidence">
-          Track record of <span class="font-mono text-xs">{{ evidence.model }}</span
-          >: {{ evidence.text }}.
+          Track record of <span class="font-mono text-xs">{{ evidence.model }}</span>:
+          {{ evidence.text }}.
           <NuxtLink to="/track-record" class="text-accent hover:underline"
             >Full track record</NuxtLink
           >

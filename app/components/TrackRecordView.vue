@@ -84,8 +84,7 @@
         </p>
         <figcaption class="text-text-muted mt-2 text-xs">
           Figure {{ i + 1 }}. Weekly precision of
-          <span class="font-mono">{{ m.model_version }}</span
-          >.
+          <span class="font-mono">{{ m.model_version }}</span>.
           <template v-if="m.base_rate !== null"
             >Dashed line: base rate {{ formatRatio(m.base_rate) }}.</template
           >

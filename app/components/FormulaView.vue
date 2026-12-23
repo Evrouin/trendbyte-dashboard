@@ -25,8 +25,7 @@
               v-else
               class="eq-raw text-text-secondary m-0 font-mono text-sm"
               data-test="formula-raw"
-              >{{ item.block.source }}</pre
-            >
+              >{{ item.block.source }}</pre>
           </div>
           <span class="eq-number text-text-muted font-mono text-sm tabular-nums">
             ({{ item.number }})
