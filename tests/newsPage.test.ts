@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, reactive, onBeforeUnmount } from 'vue'
 
-const news = vi.hoisted(() => ({ items: [] as unknown[], calls: [] as unknown[] }))
+const news = vi.hoisted(() => ({
+  items: [] as unknown[],
+  calls: [] as unknown[],
+  gate: undefined as undefined | ((p: unknown) => Promise<void>),
+}))
 const stats = { active_sources: ['reddit', 'hackernews'] }
 const failing = vi.hoisted(() => ({ on: false }))
 
@@ -10,6 +14,11 @@ vi.stubGlobal('useHead', vi.fn())
 vi.stubGlobal('computed', computed)
 vi.stubGlobal('ref', ref)
 vi.stubGlobal('watch', watch)
+vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
+const route = reactive({ query: {} as Record<string, string>, hash: '' })
+const replace = vi.fn()
+vi.stubGlobal('useRoute', () => route)
+vi.stubGlobal('useRouter', () => ({ replace }))
 vi.stubGlobal('onMounted', (fn: () => void) => fn())
 vi.mock('../app/stores/trends', () => ({
   trendsKeys: { news: (p: unknown) => JSON.stringify(p) },
@@ -19,6 +28,7 @@ vi.mock('../app/stores/trends', () => ({
     fetchStats: vi.fn(),
     fetchNews: async (p: unknown) => {
       news.calls.push(p)
+      await news.gate?.(p)
     },
     getNews: () => news.items,
   }),
@@ -55,7 +65,10 @@ const make = () =>
 beforeEach(() => {
   news.items = [mk(1), mk(2, { name: 'Vue', description: 'About Vue' })]
   news.calls = []
+  news.gate = undefined
   failing.on = false
+  route.query = {}
+  vi.useRealTimers()
 })
 
 describe('news page', () => {
@@ -68,23 +81,141 @@ describe('news page', () => {
     expect(w.text()).toContain('Posts collected from 2 sources')
   })
 
-  it('labels the search honestly and filters the loaded items', async () => {
+  it('labels the search and sends it to the API after a pause', async () => {
+    vi.useFakeTimers()
     const w = make()
-    await flushPromises()
-    expect(w.find('label[for=news-search]').text()).toBe('Search loaded items')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.find('label[for=news-search]').text()).toBe('Search news')
+    news.items = [mk(2, { name: 'Vue', description: 'About Vue' })]
     await w.find('#news-search').setValue('vue')
+    expect(news.calls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(news.calls).toHaveLength(2)
+    expect(news.calls.at(-1)).toMatchObject({ q: 'vue', limit: 30 })
+    expect(w.findAll('[data-test=item]')).toHaveLength(1)
+    expect(w.text()).not.toContain('loaded so far')
+  })
+
+  it('sends one request for fast typing, with the final text', async () => {
+    vi.useFakeTimers()
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    for (const t of ['v', 'vu', 'vue', 'vue ', 'vue r']) await w.find('#news-search').setValue(t)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(news.calls).toHaveLength(2)
+    expect(news.calls.at(-1)).toMatchObject({ q: 'vue r' })
+  })
+
+  it('sends no q for fewer than two characters', async () => {
+    vi.useFakeTimers()
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    await w.find('#news-search').setValue(' v ')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(news.calls).toHaveLength(1)
+    expect(news.calls.at(-1)).not.toHaveProperty('q')
+  })
+
+  it('combines q with source and dates, and starts again from one page', async () => {
+    vi.useFakeTimers()
+    news.items = Array.from({ length: 30 }, (_, i) => mk(i, { name: 'Vue' }))
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    await w.find('[data-test=more]').trigger('click')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(news.calls.at(-1)).toMatchObject({ limit: 60 })
+    await w.find('[data-test=source]').setValue('reddit')
+    await vi.advanceTimersByTimeAsync(0)
+    await w.find('#news-search').setValue('vue')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(news.calls.at(-1)).toMatchObject({ q: 'vue', source: 'reddit', limit: 30 })
+    expect(news.calls.at(-1)).toHaveProperty('from_date')
+    expect(news.calls.at(-1)).toHaveProperty('to_date')
+  })
+
+  it('does not let a slow earlier response replace a newer one', async () => {
+    vi.useFakeTimers()
+    const release: Array<() => void> = []
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    news.gate = (p) =>
+      new Promise<void>((res) =>
+        release.push(() => {
+          if ((p as { q?: string }).q === 'vue') news.items = [mk(2, { name: 'Vue' })]
+          else news.items = [mk(3, { name: 'Vuex' }), mk(4, { name: 'Vuex' })]
+          res()
+        }),
+      )
+    await w.find('#news-search').setValue('vu')
+    await vi.advanceTimersByTimeAsync(300)
+    await w.find('#news-search').setValue('vue')
+    await vi.advanceTimersByTimeAsync(300)
+    release[1]!()
+    await vi.advanceTimersByTimeAsync(0)
+    release[0]!()
+    await vi.advanceTimersByTimeAsync(0)
     expect(w.findAll('[data-test=item]')).toHaveLength(1)
   })
 
-  it('says when search only covers the loaded items and more exist', async () => {
-    news.items = Array.from({ length: 30 }, (_, i) => mk(i))
+  it('shows the search in the count and the empty state, and announces the result', async () => {
+    vi.useFakeTimers()
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    news.items = [mk(2, { name: 'Vue' })]
+    await w.find('#news-search').setValue('vue')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(w.text()).toContain('1 item matching “vue”')
+    expect(w.find('[data-test=announce]').text()).toBe('1 result for vue.')
+    news.items = []
+    await w.find('#news-search').setValue('zzz')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(w.text()).toContain('No items matching “zzz” in this period')
+    expect(w.find('[data-test=announce]').text()).toBe('No results for zzz.')
+  })
+
+  it('still hides non-matching posts when the API ignores q', async () => {
+    vi.useFakeTimers()
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    await w.find('#news-search').setValue('vue')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(w.findAll('[data-test=item]')).toHaveLength(1)
+  })
+
+  it('clears the search at once and reloads without q', async () => {
+    vi.useFakeTimers()
+    const w = make()
+    await vi.advanceTimersByTimeAsync(0)
+    news.items = []
+    await w.find('#news-search').setValue('zzz')
+    await vi.advanceTimersByTimeAsync(300)
+    await w.find('button.text-accent').trigger('click')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(news.calls.at(-1)).not.toHaveProperty('q')
+    expect((w.find('#news-search').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('reads the search from the URL on load', async () => {
+    route.query = { q: 'vue' }
+    make()
+    await flushPromises()
+    expect(news.calls[0]).toMatchObject({ q: 'vue' })
+  })
+
+  it('stops at 200 posts and says so', async () => {
+    news.items = Array.from({ length: 180 }, (_, i) => mk(i))
     const w = make()
     await flushPromises()
-    expect(w.find('[data-test=search-note]').exists()).toBe(false)
-    await w.find('#news-search').setValue('post')
-    expect(w.find('[data-test=search-note]').text()).toContain(
-      'Searching the 30 items loaded so far',
-    )
+    news.items = Array.from({ length: 200 }, (_, i) => mk(i))
+    // Reach the last page: 30 -> 200 in steps, then the button goes away.
+    for (let i = 0; i < 6; i++) {
+      if (!w.find('[data-test=more]').exists()) break
+      await w.find('[data-test=more]').trigger('click')
+      await flushPromises()
+    }
+    expect(Math.max(...news.calls.map((c) => (c as { limit: number }).limit))).toBe(200)
+    expect(w.find('[data-test=more]').exists()).toBe(false)
+    expect(w.find('[data-test=cap-note]').text()).toContain('newest 200')
   })
 
   it('loads more with a count and announces the result', async () => {
