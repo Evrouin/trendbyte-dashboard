@@ -1,6 +1,9 @@
 {
   "name": "trendbyte-dashboard",
   "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
   "private": true,
   "scripts": {
     "build": "nuxt build",
