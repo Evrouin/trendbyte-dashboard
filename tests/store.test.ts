@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useTrendsStore } from '../app/stores/trends'
 
+const apiRequest = vi.hoisted(() => vi.fn())
+vi.mock('../app/utils/apiRequest', () => ({ apiRequest }))
+
 describe('useTrendsStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -41,9 +44,6 @@ describe('useTrendsStore', () => {
 })
 
 describe('useTrendsStore fetching', () => {
-  const apiRequest = vi.hoisted(() => vi.fn())
-  vi.mock('../app/utils/apiRequest', () => ({ apiRequest }))
-
   beforeEach(() => {
     setActivePinia(createPinia())
     apiRequest.mockReset()
